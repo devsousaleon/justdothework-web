@@ -1,0 +1,34 @@
+{
+  "name": "justdothework-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Versão Web do JustDoTheWork com React, TypeScript e ASP.NET Core.",
+  "workspaces": [
+    "frontend"
+  ],
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0",
+    "npm": ">=11.0.0"
+  },
+  "packageManager": "npm@11.17.0",
+  "scripts": {
+    "setup": "npm install && npm run restore:api",
+    "restore:api": "dotnet restore JustDoTheWork.Web.sln",
+    "dev": "concurrently --kill-others --names api,web --prefix-colors blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:web": "npm run dev --workspace frontend",
+    "dev:api": "dotnet watch --non-interactive --project backend/JustDoTheWork.Api/JustDoTheWork.Api.csproj run --launch-profile http",
+    "build": "npm run build:web && npm run build:api",
+    "build:web": "npm run build --workspace frontend",
+    "build:api": "dotnet build JustDoTheWork.Web.sln --configuration Release --disable-build-servers -m:1",
+    "lint": "npm run lint --workspace frontend",
+    "test": "npm run test --workspace frontend",
+    "test:api": "dotnet test backend/JustDoTheWork.Tests/JustDoTheWork.Tests.csproj --configuration Release --disable-build-servers -m:1",
+    "preview": "npm run preview --workspace frontend"
+  },
+  "overrides": {
+    "argparse": "2.0.1"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.6"
+  }
+}

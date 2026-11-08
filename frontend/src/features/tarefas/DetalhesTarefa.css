@@ -1,0 +1,6 @@
+.detalhes-tarefa-modal { position: fixed; width: min(1000px, calc(100vw - 40px)); max-height: calc(100dvh - 40px); margin: auto; padding: 24px; overflow-y: auto; border: 1px solid var(--borda-destaque, #91ace14f); border-radius: 20px; color: var(--texto-principal, #c8d8f2); background: var(--painel, #0d192d); box-shadow: 0 25px 80px var(--sombra, #0008); scrollbar-color: var(--borda-destaque, #465d83) transparent; }
+.detalhes-tarefa-modal::backdrop { background: #030b1ac7; backdrop-filter: blur(6px); }
+.tarefa-acoes-execucao { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; padding: 17px; border: 1px solid var(--borda, #8aa9dc2c); border-radius: 12px; background: var(--painel-suave, #172740); }
+.tarefa-acoes-execucao > span { flex: 1; min-width: 170px; color: var(--texto-secundario, #9fb9dd); font-size: 11px; line-height: 1.8; }
+.detalhes-tarefa-estado { display: grid; gap: 18px; justify-items: start; }
+@media (max-width: 700px) { .detalhes-tarefa-modal { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 14px; border-radius: 14px; }.tarefa-acoes-execucao { padding: 13px; }.tarefa-acoes-execucao > span { flex-basis: 100%; } }

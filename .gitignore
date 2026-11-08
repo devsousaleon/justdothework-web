@@ -1,0 +1,54 @@
+# Dependências, compilação e testes do frontend
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Compilação e testes do .NET
+bin/
+obj/
+TestResults/
+artifacts/
+*.trx
+
+# IDEs e configurações por usuário
+.vs/
+.idea/
+*.user
+*.suo
+*.rsuser
+*.pubxml.user
+
+# Configurações locais e segredos
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.Local.*.json
+!appsettings.Local.example.json
+secrets.json
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Backups e bancos locais. Scripts SQL continuam versionáveis.
+*.bak
+*.bacpac
+*.mdf
+*.ndf
+*.ldf
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Temporários
+*.log
+.DS_Store
+Thumbs.db

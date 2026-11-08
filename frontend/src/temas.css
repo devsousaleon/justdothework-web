@@ -1,0 +1,56 @@
+/* As cores escuras permanecem como fallback em cada componente. */
+:root[data-tema='claro'] {
+  color-scheme: light;
+  --esquema-cor: light;
+  --fundo: #eaf0f8;
+  --painel: #ffffff;
+  --painel-suave: #f1f5fc;
+  --controle-fundo: #edf3fc;
+  --controle-borda: #7c93b2;
+  --foco: #2f60ae;
+  --foco-sombra: #2f60ae26;
+  --acao-perigo-fundo: #a6314c;
+  --borda: #cdd9ea;
+  --borda-destaque: #7696c5;
+  --texto-principal: #1e3555;
+  --texto-secundario: #425a7a;
+  --texto-suave: #536987;
+  --texto-azul: #2f60ae;
+  --texto-roxo: #7150a3;
+  --texto-verde: #1d6c5c;
+  --texto-amarelo: #805919;
+  --texto-perigo: #b13452;
+  --sombra: #1c36551a;
+}
+
+/* Os documentos e a impressão mantêm a aparência de uma folha de papel. */
+.modelo-miniatura, .editor-descricao-modal, .previa-impressao iframe { color-scheme: light; }
+:root[data-tema='claro'] .editor-descricao-cabecalho { background: #e7eefb; color: #1e3555; }
+:root[data-tema='claro'] .editor-descricao-cabecalho p { color: #425a7a; }
+
+/* A captura nativa também suaviza os gradientes e mantém o ícone numa camada própria. */
+:root[data-transicao-tema='nativa']::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+:root[data-transicao-tema='nativa']::view-transition-new(root) { animation: tema-aparecer .42s ease both; mix-blend-mode: normal; }
+:root[data-transicao-tema='nativa']::view-transition-old(icone-tema) { animation: tema-icone-sair .45s cubic-bezier(.22, 1, .36, 1) both; mix-blend-mode: normal; }
+:root[data-transicao-tema='nativa']::view-transition-new(icone-tema) { animation: tema-icone-entrar .5s cubic-bezier(.22, 1, .36, 1) both; mix-blend-mode: normal; }
+
+@keyframes tema-aparecer { from { opacity: 0; } }
+@keyframes tema-icone-sair { to { opacity: 0; transform: translateY(7px) rotate(-100deg) scale(.45); } }
+@keyframes tema-icone-entrar { from { opacity: 0; transform: translateY(-7px) rotate(100deg) scale(.45); } to { opacity: 1; transform: translateY(0) rotate(0) scale(1); } }
+
+/* Alternativa por cores sem interferir nos trilhos deslizantes e no arraste de cartões. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-transicao-tema='cores'],
+  :root[data-transicao-tema='cores'] body,
+  :root[data-transicao-tema='cores'] .sistema-principal :where(*:not(.usuarios-trilho, .atividades-trilho, .usuarios-janela, .atividades-janela, .cartao-tarefa, .menu-usuario-simbolo, .menu-usuario-icone-tema)),
+  :root[data-transicao-tema='cores'] :is(.detalhes-tarefa-modal, .usuario-dialogo, .atividade-dialogo, .previa-impressao, .editor-descricao-cabecalho) {
+    transition: color .45s ease, background-color .45s ease, border-color .45s ease, box-shadow .45s ease, fill .45s ease, stroke .45s ease !important;
+  }
+  :root[data-transicao-tema='cores'] .sistema-principal { transition: grid-template-columns .32s cubic-bezier(.2, .75, .2, 1), color .45s ease, background-color .45s ease; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-transicao-tema]::view-transition-group(*),
+  :root[data-transicao-tema]::view-transition-old(*),
+  :root[data-transicao-tema]::view-transition-new(*) { animation: none !important; }
+}

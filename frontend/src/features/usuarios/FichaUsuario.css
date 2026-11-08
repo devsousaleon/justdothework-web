@@ -1,0 +1,29 @@
+.usuario-campos-inclusao { min-width: 0; margin: 0; padding: 0; border: 0; }
+.usuario-campos-inclusao .usuario-campo { position: relative; }
+.usuario-campos-inclusao .usuario-obrigatorio { position: absolute; top: 0; right: 0; color: var(--texto-secundario, #a5bdf5); }
+.usuario-campos-inclusao:disabled input, .usuario-campos-inclusao:disabled select { opacity: .8; }
+.usuario-campo [aria-invalid='true'] { border-color: #eda0b2; }
+.usuario-orientacao-senha { margin: 22px 0 0; color: var(--texto-secundario, #839dc2); font-size: 11px; line-height: 1.8; }
+.usuario-aviso-tipos { margin: 18px 0 0; color: var(--texto-secundario, #9fb9df); font-size: 11px; }
+.usuario-ficha-acoes { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 20px 28px; border-top: 1px solid var(--borda, #8aa7d526); background: var(--painel, #101d32); }
+.usuario-ficha-acoes > div { display: flex; align-items: center; gap: 11px; }
+.usuario-ficha-acoes > div:last-child { margin-left: auto; }
+.usuario-botao-primario, .usuario-botao-secundario, .usuario-botao-perigo { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 39px; padding: 9px 17px; border: 1px solid var(--controle-borda, #a8c1fb47); border-radius: 8px; color: var(--texto-principal, #d0dff8); background: var(--controle-fundo, #233a5d); font: inherit; font-size: 11px; cursor: pointer; transition: filter .2s, transform .2s; }
+.usuario-botao-primario { color: white; background: linear-gradient(110deg, #4f77d8, #686fdc); box-shadow: 0 3px 12px var(--sombra, #071a4b30); }
+.usuario-botao-perigo { border-color: #e09ca452; color: #fff0f3; background: var(--acao-perigo-fundo, #8c3a50); }
+.usuario-botao-primario:hover:not(:disabled), .usuario-botao-secundario:hover:not(:disabled), .usuario-botao-perigo:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-1px); }
+.usuario-botao-texto { min-height: 37px; padding: 7px 4px; border: 0; color: var(--texto-secundario, #91acd3); background: transparent; font: inherit; font-size: 11px; cursor: pointer; }
+.usuario-botao-texto--perigo { color: var(--texto-perigo, #eaa7b4); }
+.usuario-botao-texto:hover:not(:disabled) { color: var(--texto-perigo, #ffbfcb); }
+.usuario-erro-ficha { margin: 18px 0 0; padding: 12px 15px; border: 1px solid #d8899b5c; border-radius: 9px; color: var(--texto-perigo, #ffc0cf); background: #70223925; font-size: 12px; line-height: 1.7; }
+.usuario-erro-ficha p { margin: 0 0 10px; }
+.usuario-notificacao-sucesso { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 12px 16px; border: 1px solid #75c4a64a; border-radius: 12px; color: var(--texto-verde, #aae3ce); background: #1b493e36; animation: aparecer-sistema .25s ease-out; }
+.usuario-notificacao-sucesso svg { flex-shrink: 0; width: 20px; height: 20px; }
+.usuario-notificacao-sucesso p { margin: 0; font-size: 12px; line-height: 1.7; }
+.usuario-notificacao-sucesso button { min-width: 30px; min-height: 30px; margin-left: auto; border: 0; color: inherit; background: none; cursor: pointer; font-size: 20px; }
+.usuario-dialogo { width: min(490px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); padding: 27px; overflow-y: auto; border: 1px solid var(--borda-destaque, #91ace14f); border-radius: 18px; color: var(--texto-principal, #c8d8f2); background: var(--painel-suave, #15243c); box-shadow: 0 25px 80px var(--sombra, #0008); }
+.usuario-dialogo::backdrop { background: #030b1ac7; backdrop-filter: blur(5px); }
+.usuario-dialogo h2 { margin: 0; color: var(--texto-principal, #e3edfc); font-size: 19px; font-weight: 550; }
+.usuario-dialogo-conteudo > p { margin: 17px 0; color: var(--texto-secundario, #a3b9d9); font-size: 12px; line-height: 1.9; }
+.usuario-dialogo-acoes { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+@media (max-width: 700px) { .usuario-ficha-acoes { padding: 18px; gap: 18px; }.usuario-ficha-acoes > div:last-child { justify-content: flex-end; width: 100%; }.usuario-ficha-acoes button, .usuario-dialogo-acoes button { min-height: 44px; } }

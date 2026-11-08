@@ -1,0 +1,37 @@
+:root {
+  font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+  color: var(--texto-principal, #eef4ff);
+  background: var(--fundo, #0a172b);
+  color-scheme: var(--esquema-cor, dark);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; }
+body { min-width: min(320px, 100%); margin: 0; }
+button, input { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--foco, #9abaff);
+  outline-offset: 5px;
+}
+::selection { color: #fff; background: #375db8; }
+
+.pagina-sessao { min-height: 100dvh; display: grid; place-items: center; padding: 24px; text-align: center; }
+.pagina-sessao h1 { color: var(--texto-azul, #a2baff); }
+.estado-consulta { padding: 18px; color: var(--texto-secundario, #aabbd6); font-size: 14px; line-height: 1.6; }
+.estado-consulta--erro { border: 1px solid #a9626e66; border-radius: 14px; color: var(--texto-perigo, #ffb9c3); background: #451f352b; }
+.estado-consulta button, .paginacao-consulta button, .pagina-sessao button { padding: 10px 16px; border: 1px solid var(--controle-borda, #677faa66); border-radius: 10px; background: var(--controle-fundo, #243b64); color: var(--texto-principal, #eef4ff); cursor: pointer; }
+.paginacao-consulta { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; padding: 18px; font-size: 13px; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+
+.somente-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
