@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using JustDoTheWork.Infrastructure.Seguranca;
+using JustDoTheWork.Application.Abstractions.Security;
 
 namespace JustDoTheWork.Api;
 

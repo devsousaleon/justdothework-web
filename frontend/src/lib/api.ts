@@ -1,4 +1,4 @@
-import type { Atividade, AtividadeResumo, DadosAtividade, DadosUsuario, Execucao, Pagina, Painel, Projeto, TipoUsuario, Usuario, UsuarioSelecao, UsuarioSessao, VersaoAtividade } from './contratos'
+import type { AlterarDadosAtividade, Atividade, AtividadeResumo, DadosAtividade, DadosUsuario, Execucao, Pagina, Painel, Projeto, TipoUsuario, Usuario, UsuarioSelecao, UsuarioSessao, VersaoAtividade } from './contratos'
 import type { CampoModelo, DadosModelo, FiltroModelo, ImpressaoExecucoes, Modelo, ModeloResumo, TipoModelo } from './contratos'
 import type { FiltroExecucoes } from './contratos'
 
@@ -12,19 +12,34 @@ export function mensagemErro(erro: unknown) {
 }
 
 async function requisitar<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> {
+  const signalConsulta = opcoes.signal
+  if ((opcoes.method ?? 'GET') === 'GET' && signalConsulta) {
+    signalConsulta.throwIfAborted()
+    // O cleanup imediato do React pode descartar a consulta antes de enviá-la ao servidor.
+    await new Promise<void>((resolver) => setTimeout(resolver, 0))
+    signalConsulta.throwIfAborted()
+  }
   const headers = new Headers(opcoes.headers)
   headers.set('Accept', 'application/json')
   if (opcoes.body) headers.set('Content-Type', 'application/json')
-  const signal = opcoes.signal ? AbortSignal.any([opcoes.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000)
-  let resposta: Response
+  const prazo = AbortSignal.timeout(15000)
+  const signal = signalConsulta ? AbortSignal.any([signalConsulta, prazo]) : prazo
+  let resposta: Response | undefined
+  let corpo: unknown
   try {
     resposta = await fetch(caminho, { ...opcoes, headers, signal, credentials: 'same-origin', cache: 'no-store' })
+    if (resposta.status === 204) return undefined as T
+    if (resposta.status === 401 && !caminho.includes('/autenticacao/')) window.dispatchEvent(new Event('sessao-expirada'))
+    corpo = await resposta.json()
   } catch (erro) {
-    if (opcoes.signal?.aborted) throw erro
-    throw new ErroApi('Não foi possível acessar o servidor. Confira a conexão e tente novamente.', 0)
+    if (signal.aborted && prazo.aborted && signal.reason === prazo.reason)
+      throw new ErroApi('O servidor demorou para responder. Tente novamente em instantes.', 0)
+    signal.throwIfAborted()
+    if (!resposta) throw new ErroApi('Não foi possível acessar o servidor. Confira a conexão e tente novamente.', 0)
+    if (resposta.ok) throw erro
   }
   if (!resposta.ok) {
-    const problema = await resposta.json().catch(() => null) as { detail?: string; title?: string } | null
+    const problema = corpo as { detail?: string; title?: string } | null | undefined
     const mensagens: Record<number, string> = {
       400: 'Verifique os campos informados e tente novamente.', 401: 'Sua sessão expirou. Entre novamente.',
       403: 'Seu perfil não possui permissão para esta operação.', 404: 'O registro não foi encontrado ou não está mais disponível.',
@@ -32,10 +47,9 @@ async function requisitar<T>(caminho: string, opcoes: RequestInit = {}): Promise
       429: 'Muitas tentativas de acesso. Aguarde um minuto e tente novamente.',
       503: 'O banco de dados está indisponível. Tente novamente em instantes.',
     }
-    if (resposta.status === 401 && !caminho.includes('/autenticacao/')) window.dispatchEvent(new Event('sessao-expirada'))
     throw new ErroApi(problema?.detail || problema?.title || mensagens[resposta.status] || 'Não foi possível concluir a solicitação.', resposta.status)
   }
-  return resposta.status === 204 ? undefined as T : await resposta.json() as T
+  return corpo as T
 }
 
 // Obter na identidade atual também evita reutilizar o token anônimo depois de entrar.
@@ -62,11 +76,11 @@ export const api = {
   atividades: (filtros: Record<string, string | number>, signal?: AbortSignal) => requisitar<Pagina<AtividadeResumo>>(`/api/v1/atividades?${parametros(filtros)}`, { signal }),
   atividade: (id: number, signal?: AbortSignal) => requisitar<Atividade>(`/api/v1/atividades/${id}`, { signal }),
   incluirAtividade: (dados: DadosAtividade & { usuarioResponsavelId?: number }) => gravar<{ id: number }>('/api/v1/atividades', dados),
-  editarAtividade: (id: number, dados: DadosAtividade & { versao: VersaoAtividade }) => gravar<void>(`/api/v1/atividades/${id}`, dados, undefined, 'PUT'),
+  editarAtividade: (id: number, dados: AlterarDadosAtividade) => gravar<void>(`/api/v1/atividades/${id}`, dados, undefined, 'PUT'),
   excluirAtividade: (id: number, versao: VersaoAtividade) => gravar<void>(`/api/v1/atividades/${id}`, versao, undefined, 'DELETE'),
   cancelarAtividade: (id: number, versao: VersaoAtividade) => gravar<void>(`/api/v1/atividades/${id}/cancelar`, versao),
-  avancarAtividade: (id: number, dados: DadosAtividade & { versao: VersaoAtividade; usuarioDestinoId?: number }) => gravar<void>(`/api/v1/atividades/${id}/avancar-etapa`, dados),
-  devolverDesenvolvedor: (id: number, dados: DadosAtividade & { versao: VersaoAtividade }) => gravar<void>(`/api/v1/atividades/${id}/devolver-desenvolvedor`, dados),
+  avancarAtividade: (id: number, dados: AlterarDadosAtividade & { usuarioDestinoId?: number }) => gravar<void>(`/api/v1/atividades/${id}/avancar-etapa`, dados),
+  devolverDesenvolvedor: (id: number, dados: AlterarDadosAtividade) => gravar<void>(`/api/v1/atividades/${id}/devolver-desenvolvedor`, dados),
   vincularResponsavel: (id: number, versao: VersaoAtividade, usuarioResponsavelId: number) => gravar<void>(`/api/v1/atividades/${id}/responsavel`, { ...versao, usuarioResponsavelId }),
   responsaveis: (tipo: string, signal?: AbortSignal) => requisitar<UsuarioSelecao[]>(`/api/v1/usuarios/selecao?${parametros({ tipo })}`, { signal }),
   execucoes: (atividadeId: number, pagina: number, signal?: AbortSignal) => requisitar<Pagina<Execucao>>(`/api/v1/execucoes?${parametros({ atividadeId, pagina, tamanhoPagina: 25 })}`, { signal }),

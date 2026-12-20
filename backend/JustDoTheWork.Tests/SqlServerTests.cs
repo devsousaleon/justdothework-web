@@ -1,9 +1,11 @@
 using System.Text.Json;
-using JustDoTheWork.DTO;
-using JustDoTheWork.Entity;
-using JustDoTheWork.Entity.DatabaseClasses;
-using JustDoTheWork.Infrastructure;
-using JustDoTheWork.Infrastructure.Repository;
+using JustDoTheWork.Application.DTOs;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Domain.Entities;
+using JustDoTheWork.Infrastructure.Documents;
+using JustDoTheWork.Infrastructure.Persistence;
+using JustDoTheWork.Infrastructure.Persistence.Repositories;
+using JustDoTheWork.Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -43,7 +45,7 @@ public sealed class SqlServerTests
         var usuarios = new UsuarioRepository(factory, ator);
         var projetos = new ProjetoRepository(factory, ator);
         var execucoes = new ExecucaoRepository(factory, ator);
-        var atividades = new AtividadeRepository(factory, ator, execucoes, new RelogioAplicacao(TimeProvider.System));
+        var atividades = new AtividadeRepository(factory, ator);
         var paginaUsuarios = await usuarios.PesquisarAsync(new() { Nome = "" });
         var paginaProjetos = await projetos.PesquisarAsync(new());
         var paginaAtividades = await atividades.PesquisarAsync(new());
@@ -72,7 +74,7 @@ public sealed class SqlServerTests
         var modelos = new ModeloRelatorioRepository(factory, ator);
         Assert.Equal(await context.ModelosRelatorio.CountAsync(), (await modelos.PesquisarAsync(new())).Total);
         Assert.Equal(await context.TiposModelo.CountAsync(), (await modelos.ObterTiposAsync()).Count);
-        var controladorModelos = new JustDoTheWork.Controller.ModeloRelatorioController(modelos, new JustDoTheWork.Controller.DocumentoModeloService(new JustDoTheWork.Controller.DocumentoDescricaoService()));
+        var controladorModelos = new JustDoTheWork.Application.Services.ModeloRelatorioService(modelos, new JustDoTheWork.Infrastructure.Documents.DocumentoModeloService(new JustDoTheWork.Infrastructure.Documents.DocumentoDescricaoService()));
         foreach (var resumo in (await modelos.PesquisarAsync(new())).Itens)
         {
             var modelo = await controladorModelos.BuscarPorIdAsync(resumo.Id);
@@ -85,8 +87,8 @@ public sealed class SqlServerTests
         if (modeloDisponivel is not null && emissor is not null && paginaExecucoes.Itens.Count > 0)
         {
             ator.Sessao = BancoTeste.Sessao(emissor.Id, FluxoAtividade.TechLead);
-            var documentos = new JustDoTheWork.Controller.DocumentoModeloService(new JustDoTheWork.Controller.DocumentoDescricaoService());
-            var controlador = new JustDoTheWork.Controller.RelatorioExecucaoController(relatorios, documentos, new RelogioAplicacao(TimeProvider.System));
+            var documentos = new JustDoTheWork.Infrastructure.Documents.DocumentoModeloService(new JustDoTheWork.Infrastructure.Documents.DocumentoDescricaoService());
+            var controlador = new JustDoTheWork.Application.Services.RelatorioExecucaoService(relatorios, documentos, new RelogioAplicacao(TimeProvider.System));
             var impressao = await controlador.PrepararAsync(new() { ExecucaoIds = [paginaExecucoes.Itens[0].Id], ModeloId = modeloDisponivel.Id });
             Assert.Single(impressao.Registros);
         }

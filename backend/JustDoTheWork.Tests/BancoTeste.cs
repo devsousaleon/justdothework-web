@@ -1,10 +1,12 @@
-using JustDoTheWork.Controller;
-using JustDoTheWork.DTO;
-using JustDoTheWork.Entity;
-using JustDoTheWork.Entity.DatabaseClasses;
-using JustDoTheWork.Infrastructure;
-using JustDoTheWork.Infrastructure.Repository;
-using JustDoTheWork.Infrastructure.Seguranca;
+using JustDoTheWork.Application.Abstractions.Security;
+using JustDoTheWork.Application.DTOs;
+using JustDoTheWork.Application.Services;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Domain.Entities;
+using JustDoTheWork.Infrastructure.Documents;
+using JustDoTheWork.Infrastructure.Persistence;
+using JustDoTheWork.Infrastructure.Persistence.Repositories;
+using JustDoTheWork.Infrastructure.Time;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -19,14 +21,21 @@ internal sealed class BancoTeste : IAsyncDisposable, IDbContextFactory<JustDoThe
     public UsuarioRepository Usuarios => new(this, Atual);
     public ProjetoRepository Projetos => new(this, Atual);
     public ExecucaoRepository Execucoes => new(this, Atual);
-    public AtividadeRepository Atividades => new(this, Atual, Execucoes, new RelogioAplicacao(new RelogioFixo()));
-    public AtividadeController ControllerAtividades => new(Atividades, new DocumentoDescricaoService());
-    public ExecucaoController ControllerExecucoes => new(Execucoes, ControllerAtividades);
+    public AtividadeRepository Atividades => new(this, Atual);
+    public AtividadeService ServicoAtividades
+    {
+        get
+        {
+            var documentos = new DocumentoDescricaoService();
+            return new(Atividades, documentos, new MovimentacaoAtividadeService(Atividades, Atual, new RelogioAplicacao(new RelogioFixo()), documentos));
+        }
+    }
+    public ExecucaoService ServicoExecucoes => new(Execucoes, ServicoAtividades);
     public ModeloRelatorioRepository Modelos => new(this, Atual);
     public RelatorioExecucaoRepository Relatorios => new(this, Atual);
     public DocumentoModeloService DocumentosModelo => new(new DocumentoDescricaoService());
-    public ModeloRelatorioController ControllerModelos => new(Modelos, DocumentosModelo);
-    public RelatorioExecucaoController ControllerRelatorios => new(Relatorios, DocumentosModelo, new RelogioAplicacao(new RelogioFixo()));
+    public ModeloRelatorioService ServicoModelos => new(Modelos, DocumentosModelo);
+    public RelatorioExecucaoService ServicoRelatorios => new(Relatorios, DocumentosModelo, new RelogioAplicacao(new RelogioFixo()));
 
     public static async Task<BancoTeste> CriarAsync()
     {

@@ -6,7 +6,8 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../JustDoTheWork.Controller/JustDoTheWork.Controller.csproj" />
+    <ProjectReference Include="../JustDoTheWork.Application/JustDoTheWork.Application.csproj" />
+    <ProjectReference Include="../JustDoTheWork.Infrastructure/JustDoTheWork.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.13" />
   </ItemGroup>
   <ItemGroup>

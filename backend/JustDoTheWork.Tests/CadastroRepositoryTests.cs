@@ -1,8 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
-using JustDoTheWork.Controller;
-using JustDoTheWork.DTO;
-using JustDoTheWork.Entity;
+using JustDoTheWork.Application.DTOs;
+using JustDoTheWork.Application.Services;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Infrastructure.Persistence;
+using JustDoTheWork.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -15,7 +17,7 @@ public sealed class CadastroRepositoryTests
     {
         await using var banco = await BancoTeste.CriarAsync();
         banco.Atual.Sessao = BancoTeste.Sessao(404, FluxoAtividade.TechLead);
-        var controller = new UsuarioController(banco.Usuarios, new SenhaService(), banco.Atual);
+        var controller = new UsuarioService(banco.Usuarios, new SenhaService(), banco.Atual);
         var id = await controller.InclusaoAsync(new() { Nome = " Novo usuário ", Logon = " novo ", Senha = "senha-de-teste", TipoUsuarioId = 22 });
         string hash;
         await using (var context = banco.CreateDbContext()) hash = (await context.Usuarios.SingleAsync(u => u.Id == id)).Senha;
@@ -48,7 +50,7 @@ public sealed class CadastroRepositoryTests
     {
         await using var banco = await BancoTeste.CriarAsync();
         banco.Atual.Sessao = BancoTeste.Sessao(404, FluxoAtividade.TechLead);
-        var controller = new UsuarioController(banco.Usuarios, new SenhaService(), banco.Atual);
+        var controller = new UsuarioService(banco.Usuarios, new SenhaService(), banco.Atual);
         var duplicado = await Assert.ThrowsAsync<ExcecaoNegocio>(() => controller.InclusaoAsync(new()
             { Nome = "Teste", Logon = "hist", TipoUsuarioId = 11, Senha = "senha-de-teste" }));
         Assert.Equal(ErroNegocio.Conflito, duplicado.Erro);
@@ -62,7 +64,7 @@ public sealed class CadastroRepositoryTests
     public async Task ProjetoIncluiEditaPesquisaPaginadaEProtegeVinculos()
     {
         await using var banco = await BancoTeste.CriarAsync();
-        var controller = new ProjetoController(banco.Projetos);
+        var controller = new ProjetoService(banco.Projetos);
         var id = await controller.InclusaoAsync(new() { Nome = " Novo projeto " });
         await controller.EdicaoAsync(id, new() { Nome = "Projeto editado" });
         Assert.Equal("Projeto editado", (await controller.BuscarPorIdAsync(id)).Nome);
@@ -85,13 +87,13 @@ public sealed class CadastroRepositoryTests
             context.Atividades.Add(new() { Nome = "Legado", ProjetoId = null, UsuarioResponsavelId = 101, Status = StatusAtividade.Pendente, DataCriacao = new(2026, 10, 20) });
             await context.SaveChangesAsync();
         }
-        var resultado = await banco.ControllerAtividades.PesquisarAsync(new() { DataInicioCriacao = new(2026, 10, 19), DataFimCriacao = new(2026, 10, 19), ProjetoId = 7 });
+        var resultado = await banco.ServicoAtividades.PesquisarAsync(new() { DataInicioCriacao = new(2026, 10, 19), DataFimCriacao = new(2026, 10, 19), ProjetoId = 7 });
         Assert.Single(resultado.Itens);
         var legado = Assert.Single((await banco.Atividades.PesquisarAsync(new() { Nome = "Legado" })).Itens);
         Assert.Null(legado.ProjetoId);
         Assert.Equal("Sem projeto", legado.Projeto);
         Assert.NotNull(await banco.Atividades.BuscarPorIdAsync(legado.Id));
-        await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ControllerAtividades.PesquisarAsync(new()
+        await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ServicoAtividades.PesquisarAsync(new()
             { DataInicioCriacao = new(2026, 10, 20), DataFimCriacao = new(2026, 10, 19) }));
     }
 
@@ -99,9 +101,9 @@ public sealed class CadastroRepositoryTests
     public void SenhaRespeitaLimiteEmBytesEPerfilNaoReconhecidoNaoVeAtividades()
     {
         Assert.Throws<ExcecaoNegocio>(() => new SenhaService().GerarHash(new string('á', 37)));
-        var atividades = new[] { new JustDoTheWork.Entity.DatabaseClasses.Atividade { Id = 1, UsuarioResponsavelId = 1 } }.AsQueryable();
-        Assert.Empty(JustDoTheWork.Infrastructure.ConsultaAtividade.Filtrar(atividades, new() { Id = 1, TipoUsuario = "Desconhecido" }));
-        Assert.Empty(JustDoTheWork.Infrastructure.ConsultaAtividade.Filtrar(atividades, null));
+        var atividades = new[] { new JustDoTheWork.Domain.Entities.Atividade { Id = 1, UsuarioResponsavelId = 1 } }.AsQueryable();
+        Assert.Empty(JustDoTheWork.Infrastructure.Persistence.ConsultaAtividade.Filtrar(atividades, new() { Id = 1, TipoUsuario = "Desconhecido" }));
+        Assert.Empty(JustDoTheWork.Infrastructure.Persistence.ConsultaAtividade.Filtrar(atividades, null));
         var dados = new CriarUsuarioDTO { Nome = " ", Logon = "teste", Senha = "teste", TipoUsuarioId = 1 };
         Assert.False(Validator.TryValidateObject(dados, new ValidationContext(dados), [], true));
     }

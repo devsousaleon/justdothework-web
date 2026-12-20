@@ -1,6 +1,6 @@
 using JustDoTheWork.Api.Contracts;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace JustDoTheWork.Api.Controllers;
 

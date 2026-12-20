@@ -1,6 +1,7 @@
-using JustDoTheWork.Entity;
-using JustDoTheWork.Infrastructure;
-using JustDoTheWork.Infrastructure.Seguranca;
+using JustDoTheWork.Application.Abstractions.Security;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Infrastructure.Persistence;
+using JustDoTheWork.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 

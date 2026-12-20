@@ -1,5 +1,20 @@
 import type { StatusTarefa, Tarefa } from './tipos'
 
+export type PosicaoTarefa = Pick<Tarefa, 'id' | 'status'>
+
+export function aplicarOrdemTarefas(tarefas: readonly Tarefa[], ordem: readonly PosicaoTarefa[], usarStatusLocal = false): Tarefa[] {
+  const posicoes = new Map(ordem.map(({ id, status }, indice) => [id, { status, indice }]))
+  const ordenadas = tarefas.map((tarefa) => {
+    const posicao = posicoes.get(tarefa.id)
+    const status = usarStatusLocal && posicao ? posicao.status : tarefa.status
+    return {
+      tarefa: status === tarefa.status ? tarefa : { ...tarefa, status },
+      indice: posicao?.status === status ? posicao.indice : ordem.length,
+    }
+  })
+  return ordenadas.sort((a, b) => a.indice - b.indice).map(({ tarefa }) => tarefa)
+}
+
 export function transicaoPermitida(origem: StatusTarefa, destino: StatusTarefa): boolean {
   if (origem === destino) return true
   if (origem === 'pendente') return destino === 'executando'

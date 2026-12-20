@@ -1,20 +1,46 @@
 # Backend do JustDoTheWork Web
 
-A organização segue os projetos do desktop. A API substitui a UI WinForms como entrada, mantendo controllers de aplicação, DTOs, entidades, repositories e EF Core.
+A API utiliza Arquitetura Limpa, com o domínio e os casos de uso independentes dos adaptadores HTTP, de banco, de documentos e de senhas. O contrato HTTP consumido pelo React e o esquema compartilhado com o desktop permanecem compatíveis.
+
+## Arquitetura Limpa
+
+As setas abaixo representam referências entre projetos:
 
 ```text
-JustDoTheWork.Api              Endpoints HTTP e composição das dependências
-        ↓
-JustDoTheWork.Controller       Validações, senhas e operações de aplicação
-        ↓
-JustDoTheWork.Infrastructure   InterfaceRepository, Repository, DbContextFactory e mappings
-        ↓
-SQL Server                    Banco existente do desktop
+Api ────────────────→ Application ───→ Domain
+ └──→ Infrastructure ────┘
 
-JustDoTheWork.DTO              Contratos de entrada, saída e pesquisa paginada
-JustDoTheWork.Entity           DatabaseClasses, StatusAtividade, EtapaAtividade e FluxoAtividade
-JustDoTheWork.Tests            Testes relacionais isolados, HTTP e leitura opcional no SQL Server
+Domain          Entidades, enums, FluxoAtividade e PoliticaAtividade
+Application     DTOs, validações, autorização, serviços de aplicação e interfaces
+Infrastructure  EF Core, transações, SQL Server, DOCX, BCrypt e relógio
+Api             Controllers HTTP, cookie, antiforgery, middleware e composição
+Tests           Arquitetura, casos de uso isolados, testes relacionais e HTTP
 ```
+
+`Domain` não referencia outros projetos. `Application` referencia somente `Domain`. Ambos usam apenas a biblioteca padrão do .NET. As interfaces de repositório e dos serviços externos pertencem a `Application/Abstractions`; suas implementações ficam em `Infrastructure`. A API referencia a infraestrutura para registrar os adaptadores no ponto de composição, em `CompositionRoot`. Os controllers HTTP chamam serviços de aplicação.
+
+| Responsabilidade | Local |
+| --- | --- |
+| Entidades e estados do fluxo | `JustDoTheWork.Domain/Entities`, `FluxoAtividade`, `PoliticaAtividade` |
+| Casos de uso de atividades, execuções, usuários, projetos e modelos | `JustDoTheWork.Application/Services` |
+| Contratos de entrada, saída e paginação | `JustDoTheWork.Application/DTOs` |
+| Interfaces de persistência, identidade, senhas, documentos e relógio | `JustDoTheWork.Application/Abstractions` |
+| Políticas de acesso e revisão de atividade | `JustDoTheWork.Application/Security` e `Concurrency` |
+| DbContext, factory, mappings, consultas e repositories | `JustDoTheWork.Infrastructure/Persistence` |
+| Conversão e sanitização de documentos | `JustDoTheWork.Infrastructure/Documents` |
+| BCrypt e leitura da sessão no banco | `JustDoTheWork.Infrastructure/Security` |
+| Horário de São Paulo compatível com o desktop | `JustDoTheWork.Infrastructure/Time` |
+| Rotas e autenticação HTTP | `JustDoTheWork.Api/Controllers` e `Program` |
+
+Os antigos projetos `Entity`, `DTO` e `Controller` foram substituídos por `Domain` e `Application`. Os antigos controllers de aplicação passaram a se chamar `AtividadeService`, `UsuarioService`, etc.; o sufixo `Controller` ficou reservado aos endpoints HTTP. Os nomes JSON, rotas, parâmetros e valores dos enums foram preservados. O frontend continua organizado por funcionalidades e se comunica exclusivamente por HTTP.
+
+### Fluxo de uma alteração
+
+Ao iniciar uma tarefa, o controller HTTP recebe o DTO e o token da requisição. `AtividadeService` valida a entrada; `MovimentacaoAtividadeService` consulta a identidade, confere a versão, aplica as políticas de domínio, assume o responsável e registra a execução. O serviço usa `IAtividadeRepository.EmTransacaoAsync` e `ITransacaoAtividade`, que expõem operações com entidades e tipos do núcleo.
+
+O adaptador `TransacaoAtividade` mantém o contexto EF Core dentro da infraestrutura, carrega a atividade com `UPDLOCK, ROWLOCK` no SQL Server e fornece as consultas necessárias ao caso de uso. A atividade e o período são gravados pelo mesmo `SaveChanges` e confirmados em uma transação `Serializable`; falhas revertem ambos. A instância de `ITransacaoAtividade` deve ser utilizada somente durante a chamada de `EmTransacaoAsync`. As verificações relacionais de existência, vínculos, unicidade e concorrência permanecem junto à transação de persistência.
+
+Para acrescentar uma integração, defina o contrato em `Application/Abstractions`, implemente o adaptador em `Infrastructure` e registre-o em `DependencyInjection`. Regras de negócio ficam em domínio/aplicação; detalhes de transporte ficam na API. Esta organização segue a [orientação de Arquitetura Limpa da Microsoft](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures#clean-architecture).
 
 ## Conexão
 
@@ -34,7 +60,7 @@ O endpoint `GET /api/status` continua independente de conexão e sessão. O cont
 ## Compatibilidade com o desktop
 
 - Tabelas `Usuario`, `TipoUsuario`, `Projeto`, `Atividade` e `Execucao`, com os nomes de colunas e vínculos existentes.
-- `Descricao` de atividade permanece `varbinary(max)` (`byte[]` no C#, base64 no JSON), contendo DOCX. O editor Web envia `descricaoHtml`, convertido para DOCX por `DocumentoDescricaoService`; as telas que não editam o documento reenviam os bytes originais, preservando o arquivo.
+- `Descricao` de atividade permanece `varbinary(max)` (`byte[]` no C#, base64 no JSON), contendo DOCX. O editor Web envia `descricaoHtml` para conversão em DOCX. Alterações que mantêm o documento usam `preservarDescricao: true`.
 - Datas permanecem `datetime`, sem offset. Novos horários são produzidos no fuso `America/Sao_Paulo`, preservando a convenção dos dados existentes.
 - O banco permite `Atividade.ProjetoId` nulo. As consultas preservam esses registros antigos e apresentam `Sem projeto`. Inclusões e edições continuam exigindo um projeto existente.
 - IDs de `TipoUsuario` são consultados no banco. Os perfis funcionais reconhecidos são Historiador, Desenvolvedor, QA Tester e Tech Lead.
@@ -110,7 +136,9 @@ Exemplo de versão para iniciar um período:
 
 O ID acima é ilustrativo: use o responsável retornado na consulta. Para `/atividades/{id}/status`, acrescente `novoStatus`. Edição, avanço e devolução recebem os campos de atividade e um objeto `versao` com esses campos. Avanço também recebe `usuarioDestinoId`, exceto na conclusão pelo QA; devolução determina o desenvolvedor no servidor. Cancelamento, exclusão de atividade e vínculo de responsável recebem a versão no corpo. O vínculo também recebe `usuarioResponsavelId`. `revisao` é um SHA-256 de 64 caracteres retornado pela ficha; clientes antigos podem omiti-lo, enquanto a Web o envia para detectar também alterações em nome, projeto e documento.
 
-Inclusão/edição exigem `nome` não vazio, até 50 caracteres, e `projetoId` válido. `descricao` é opcional; `descricaoHtml` também, com limite de 4 MiB de caracteres. Quando `descricaoHtml` é informado, inclusive vazio, ele prevalece sobre `descricao`; quando omitido, os bytes enviados em `descricao` são usados sem conversão. O limite do documento binário é 10 MiB. Para manter a descrição existente, o cliente deve reenviar seus bytes; omitir os dois campos limpa a descrição. O avanço exige um DOCX válido com texto visível ou imagem, além dos demais campos obrigatórios.
+Inclusão e edição exigem `nome` não vazio, até 50 caracteres, e `projetoId` válido. A API aceita `descricao` em base64 com limite de 10 MiB e `descricaoHtml` com limite de 4 MiB de caracteres. Quando enviado, `descricaoHtml` prevalece sobre `descricao`. HTML vazio limpa o documento.
+
+Em edição, avanço e devolução, envie `preservarDescricao: true` com os campos de conteúdo omitidos para manter o DOCX armazenado. Um pedido com a opção de preservar e um novo conteúdo retorna `400`. Quando a opção está ausente ou é `false`, a API mantém o comportamento anterior: a omissão dos dois campos de conteúdo limpa a descrição. O avanço valida o documento que será mantido ou gravado e exige texto visível ou imagem.
 
 `AtividadeDTO` inclui `temExecucoes`, `revisao`, `descricaoHtml`, `descricaoValida` e `ultimoDesenvolvedorId`. O HTML sanitizado dos documentos Web é guardado em uma parte XML do DOCX para permitir nova edição; documentos antigos sem essa parte são visualizados pelo Mammoth no cliente. A conversão pode simplificar layouts avançados, por isso o original é preservado quando o documento não é editado. Imagens externas, scripts e recursos remotos são removidos; o servidor só incorpora imagens PNG/JPEG em data URI, sem buscar URLs. Veja [Tiptap](https://tiptap.dev/docs/editor/getting-started/install/react), [Mammoth](https://github.com/mwilliamson/mammoth.js) e [HtmlToOpenXml](https://github.com/onizet/html2openxml).
 
@@ -133,6 +161,10 @@ As alterações exigem a versão de status, etapa e responsável retornada pela 
 Cada período novo iniciado pela Web recebe `Execucao.UsuarioId` e `Execucao.Etapa` da identidade autenticada e da atividade na transação; o cliente não escolhe a autoria. `ExecucaoDTO` inclui `usuarioId`, `usuario` e `etapa`, além de início/fim. O histórico mostra esses períodos, com paginação, na ficha da atividade. Autoria legada nula continua nula.
 
 Erros de validação retornam `400`, ausência de sessão `401`, acesso negado `403`, registro indisponível `404`, concorrência/vínculos `409` e indisponibilidade de banco `503`. Respostas de erro não incluem mensagens internas do SQL Server ou strings de conexão.
+
+Consultas descartadas pelo navegador (por exemplo, ao trocar de tela ou refazer um efeito do React em desenvolvimento) cancelam `HttpContext.RequestAborted`. O cliente agenda as consultas GET com sinal para o próximo ciclo do navegador e verifica o sinal antes de enviar HTTP. Assim, o ciclo imediato de montagem/limpeza/montagem do React descarta a primeira consulta sem enviá-la à API; consultas que já começaram continuam sendo canceladas normalmente. O limite de espera de 15 segundos permanece, com uma mensagem própria quando o servidor demora para responder.
+
+As ações utilizam `ApiControllerBase.ExecutarAsync`, que captura `OperationCanceledException` somente se a requisição foi cancelada e devolve um resultado HTTP normal antes de entregar a tarefa ao MVC. Esse ponto de tratamento é necessário porque, a partir do .NET 9, o Visual Studio pode pausar quando uma exceção assíncrona cruza do código da aplicação para o framework, antes que um middleware externo a receba. O `CancelamentoRequisicaoMiddleware` continua protegendo o restante do pipeline. O status é `499` quando os cabeçalhos ainda não foram enviados; uma resposta já iniciada é preservada. Outros erros e cancelamentos internos com requisição ativa continuam propagando; o cancelamento das operações de banco permanece habilitado. Veja o [comportamento documentado do depurador](https://devblogs.microsoft.com/visualstudio/break-for-async-user-unhandled-exceptions-in-the-visual-studio-debugger/).
 
 ## Modelos de impressão e relatório
 
@@ -163,7 +195,9 @@ npm run build:api
 npm run test:api
 ```
 
-Os testes comuns usam SQLite relacional **exclusivamente em memória**. Cobrem o fluxo completo, autoria dos períodos, retorno QA/Desenvolvedor, permissões, concorrência, rollback após falha, inclusão/edição/exclusão de atividades, validação de conteúdo e formato DOCX, CRUD de projetos/usuários, BCrypt, preservação/troca de senha e bloqueios de exclusão por vínculos. Os testes HTTP também exercitam login real com senhas isoladas, cookie, sessão, token antiforgery, saída, limite de tentativas, filtros, gravações das fichas, alteração do próprio perfil e exclusão da própria conta. Um handler de autenticação exclusivo do projeto de testes continua usado no teste específico de CRUD. O banco real não é usado para essas gravações.
+Os testes de arquitetura verificam as referências entre projetos e impedem dependências de pacotes externos no núcleo. Os testes de casos de uso exercitam a autenticação e a movimentação de atividades com implementações em memória das interfaces, sem EF Core ou servidor HTTP. O cancelamento também é testado, incluindo requisição já cancelada, consulta em andamento, resposta iniciada e preservação de erros reais.
+
+Os testes relacionais usam SQLite **exclusivamente em memória**. Cobrem o fluxo completo, autoria dos períodos, retorno QA/Desenvolvedor, permissões, concorrência, rollback após falha, inclusão/edição/exclusão de atividades, validação de conteúdo e formato DOCX, CRUD de projetos/usuários, BCrypt, preservação/troca de senha e bloqueios de exclusão por vínculos. Os testes HTTP também exercitam login real com senhas isoladas, cookie, sessão, token antiforgery, saída, limite de tentativas, filtros, gravações das fichas, alteração do próprio perfil e exclusão da própria conta. Um handler de autenticação exclusivo do projeto de testes continua usado no teste específico de CRUD. O banco real não é usado para essas gravações.
 
 Para validar também as consultas nos quatro módulos do SQL Server local configurado, sem gravar registros:
 

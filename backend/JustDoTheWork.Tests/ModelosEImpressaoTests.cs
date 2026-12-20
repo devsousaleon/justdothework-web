@@ -4,10 +4,11 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
-using JustDoTheWork.Controller;
-using JustDoTheWork.DTO;
-using JustDoTheWork.Entity;
-using JustDoTheWork.Entity.DatabaseClasses;
+using JustDoTheWork.Application.DTOs;
+using JustDoTheWork.Application.Services;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Domain.Entities;
+using JustDoTheWork.Infrastructure.Documents;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -22,7 +23,7 @@ public sealed class ModelosEImpressaoTests
     public async Task CrudFiltraNomeAtivoETipoRealSemCarregarConteudoNaGrid()
     {
         await using var banco = await BancoTeste.CriarAsync();
-        var controller = banco.ControllerModelos;
+        var controller = banco.ServicoModelos;
         var id = await controller.IncluirAsync(new() { Descricao = "  Modelo Equipe  ", TipoModeloId = 77, TextoHtml = "<h1>Execuções</h1><p>{{Atividade.Nome}}</p>" });
         await controller.IncluirAsync(new() { Descricao = "Modelo inativo", TipoModeloId = 77, Ativo = false });
         await controller.IncluirAsync(new() { Descricao = "Outro documento", TipoModeloId = 88 });
@@ -50,7 +51,7 @@ public sealed class ModelosEImpressaoTests
     public async Task CadastroValidaNomeETipo(string nome, int tipo)
     {
         await using var banco = await BancoTeste.CriarAsync();
-        Assert.Equal(ErroNegocio.Validacao, (await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ControllerModelos.IncluirAsync(new() { Descricao = nome, TipoModeloId = tipo }))).Erro);
+        Assert.Equal(ErroNegocio.Validacao, (await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ServicoModelos.IncluirAsync(new() { Descricao = nome, TipoModeloId = tipo }))).Erro);
     }
 
     [Theory]
@@ -59,13 +60,13 @@ public sealed class ModelosEImpressaoTests
     {
         await using var banco = await BancoTeste.CriarAsync(); banco.Atual.Sessao = BancoTeste.Sessao(id, tipo);
         foreach (var operacao in new Func<Task>[] {
-            async () => { await banco.ControllerModelos.PesquisarAsync(new()); },
-            async () => { await banco.ControllerModelos.TiposAsync(); },
-            async () => { await banco.ControllerModelos.CamposAsync(); },
-            async () => { await banco.ControllerModelos.BuscarPorIdAsync(1); },
-            async () => { await banco.ControllerModelos.IncluirAsync(new() { Descricao = "Proibido", TipoModeloId = 77 }); },
-            async () => { await banco.ControllerRelatorios.ModelosAsync(); },
-            async () => { await banco.ControllerRelatorios.PrepararAsync(new() { ExecucaoIds = [1] }); },
+            async () => { await banco.ServicoModelos.PesquisarAsync(new()); },
+            async () => { await banco.ServicoModelos.TiposAsync(); },
+            async () => { await banco.ServicoModelos.CamposAsync(); },
+            async () => { await banco.ServicoModelos.BuscarPorIdAsync(1); },
+            async () => { await banco.ServicoModelos.IncluirAsync(new() { Descricao = "Proibido", TipoModeloId = 77 }); },
+            async () => { await banco.ServicoRelatorios.ModelosAsync(); },
+            async () => { await banco.ServicoRelatorios.PrepararAsync(new() { ExecucaoIds = [1] }); },
         }) Assert.Equal(ErroNegocio.AcessoNegado, (await Assert.ThrowsAsync<ExcecaoNegocio>(operacao)).Erro);
     }
 
@@ -116,22 +117,43 @@ public sealed class ModelosEImpressaoTests
     {
         await using var banco = await BancoTeste.CriarAsync();
         async Task Falha(string trecho, params int[] ids)
-        { Assert.Contains(trecho, (await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ControllerRelatorios.PrepararAsync(new() { ExecucaoIds = ids }))).Message); }
+        { Assert.Contains(trecho, (await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ServicoRelatorios.PrepararAsync(new() { ExecucaoIds = ids }))).Message); }
         await Falha("Nenhum modelo ativo", 1);
-        var id = await banco.ControllerModelos.IncluirAsync(new() { Descricao = "Inativo", TipoModeloId = 77, Ativo = false });
-        await banco.ControllerModelos.IncluirAsync(new() { Descricao = "Tipo errado", TipoModeloId = 88 });
-        Assert.Empty(await banco.ControllerRelatorios.ModelosAsync()); await Falha("Nenhum modelo ativo", 1);
-        var modelo = await banco.ControllerModelos.BuscarPorIdAsync(id);
-        await banco.ControllerModelos.EditarAsync(id, new() { Descricao = modelo.Descricao, TipoModeloId = 77, Ativo = true, Revisao = modelo.Revisao });
+        var id = await banco.ServicoModelos.IncluirAsync(new() { Descricao = "Inativo", TipoModeloId = 77, Ativo = false });
+        await banco.ServicoModelos.IncluirAsync(new() { Descricao = "Tipo errado", TipoModeloId = 88 });
+        Assert.Empty(await banco.ServicoRelatorios.ModelosAsync()); await Falha("Nenhum modelo ativo", 1);
+        var modelo = await banco.ServicoModelos.BuscarPorIdAsync(id);
+        await banco.ServicoModelos.EditarAsync(id, new() { Descricao = modelo.Descricao, TipoModeloId = 77, Ativo = true, Revisao = modelo.Revisao });
         await AdicionarExecucoes(banco);
         await Falha("não possui conteúdo", 21);
-        modelo = await banco.ControllerModelos.BuscarPorIdAsync(id);
-        await banco.ControllerModelos.EditarAsync(id, new() { Descricao = modelo.Descricao, TipoModeloId = 77, Ativo = true, Revisao = modelo.Revisao, TextoHtml = "<p>{{Execucao.Id}}</p>" });
+        modelo = await banco.ServicoModelos.BuscarPorIdAsync(id);
+        await banco.ServicoModelos.EditarAsync(id, new() { Descricao = modelo.Descricao, TipoModeloId = 77, Ativo = true, Revisao = modelo.Revisao, TextoHtml = "<p>{{Execucao.Id}}</p>" });
         await Falha("não estão mais disponíveis", 21, 999);
         await Falha("Selecione execuções válidas", -1);
-        await banco.ControllerModelos.IncluirAsync(new() { Descricao = "Outro ativo", TipoModeloId = 77 });
+        await banco.ServicoModelos.IncluirAsync(new() { Descricao = "Outro ativo", TipoModeloId = 77 });
         await Falha("mais de um modelo", 21);
-        Assert.Single((await banco.ControllerRelatorios.PrepararAsync(new() { ExecucaoIds = [21], ModeloId = id })).Registros);
+        Assert.Single((await banco.ServicoRelatorios.PrepararAsync(new() { ExecucaoIds = [21], ModeloId = id })).Registros);
+    }
+
+    [Fact]
+    public async Task ImpressaoLeDocumentoLegadoSomenteQuandoOModeloUsaADescricao()
+    {
+        await using var banco = await BancoTeste.CriarAsync();
+        await AdicionarExecucoes(banco);
+        await using (var context = banco.CreateDbContext())
+        {
+            (await context.Atividades.SingleAsync()).Descricao = [1, 2, 3];
+            await context.SaveChangesAsync();
+        }
+
+        var modelos = banco.ServicoModelos;
+        var semDescricao = await modelos.IncluirAsync(new() { Descricao = "Execução", TipoModeloId = 77, TextoHtml = "<p>Execução {{Execucao.Id}}</p>" });
+        var comDescricao = await modelos.IncluirAsync(new() { Descricao = "Requisitos", TipoModeloId = 77, TextoHtml = "<p><strong>{{Atividade.</strong><em>Descricao}}</em></p>" });
+
+        var impressao = await banco.ServicoRelatorios.PrepararAsync(new() { ExecucaoIds = [21], ModeloId = semDescricao });
+        Assert.Equal("Execução 21", Texto(Assert.Single(impressao.Registros).Html));
+        var erro = await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ServicoRelatorios.PrepararAsync(new() { ExecucaoIds = [21], ModeloId = comDescricao }));
+        Assert.Contains("descrição da atividade 8", erro.Message);
     }
 
     [Fact]
@@ -144,8 +166,8 @@ public sealed class ModelosEImpressaoTests
             (await context.Atividades.SingleAsync()).Descricao = await Documentos.CriarAsync("<p>Descrição {{Projeto.Nome}} {{Atividade.Descricao}}</p>");
             await context.SaveChangesAsync();
         }
-        await banco.ControllerModelos.IncluirAsync(new() { Descricao = "Relatório", TipoModeloId = 77, TextoHtml = "<p>{{Execucao.Id}} | {{Execucao.Usuario}} | {{Usuario.Nome}} | {{Comum.DataHora}} | {{Comum.DataPorExtenso}} | {{Atividade.Descricao}} | {{ModeloRelatorio.Texto}}</p>" });
-        var impressao = await banco.ControllerRelatorios.PrepararAsync(new() { ExecucaoIds = [22, 21, 22] });
+        await banco.ServicoModelos.IncluirAsync(new() { Descricao = "Relatório", TipoModeloId = 77, TextoHtml = "<p>{{Execucao.Id}} | {{Execucao.Usuario}} | {{Usuario.Nome}} | {{Comum.DataHora}} | {{Comum.DataPorExtenso}} | {{Atividade.Descricao}} | {{ModeloRelatorio.Texto}}</p>" });
+        var impressao = await banco.ServicoRelatorios.PrepararAsync(new() { ExecucaoIds = [22, 21, 22] });
         Assert.Equal(2, impressao.Registros.Count);
         var primeiro = Texto(impressao.Registros[0].Html); var segundo = Texto(impressao.Registros[1].Html);
         Assert.StartsWith("22 | QA | Tech Lead", primeiro); Assert.StartsWith("21 | Desenvolvedor | Tech Lead", segundo);

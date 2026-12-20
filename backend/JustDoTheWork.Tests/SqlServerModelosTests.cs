@@ -1,9 +1,11 @@
 using System.Text.Json;
-using JustDoTheWork.Controller;
-using JustDoTheWork.Entity;
-using JustDoTheWork.Entity.DatabaseClasses;
-using JustDoTheWork.Infrastructure;
-using JustDoTheWork.Infrastructure.Repository;
+using JustDoTheWork.Application.Services;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Domain.Entities;
+using JustDoTheWork.Infrastructure.Documents;
+using JustDoTheWork.Infrastructure.Persistence;
+using JustDoTheWork.Infrastructure.Persistence.Repositories;
+using JustDoTheWork.Infrastructure.Time;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -47,8 +49,8 @@ public sealed class SqlServerModelosTests
             }
             var ator = new UsuarioAtualTeste { Sessao = BancoTeste.Sessao(usuarioId, FluxoAtividade.TechLead) };
             var documentos = new DocumentoModeloService(new DocumentoDescricaoService());
-            var modelos = new ModeloRelatorioController(new ModeloRelatorioRepository(factory, ator), documentos);
-            var relatorios = new RelatorioExecucaoController(new RelatorioExecucaoRepository(factory, ator), documentos, new RelogioAplicacao(TimeProvider.System));
+            var modelos = new ModeloRelatorioService(new ModeloRelatorioRepository(factory, ator), documentos);
+            var relatorios = new RelatorioExecucaoService(new RelatorioExecucaoRepository(factory, ator), documentos, new RelogioAplicacao(TimeProvider.System));
             var id = await modelos.IncluirAsync(new() { Descricao = "Modelo SQL isolado", TipoModeloId = tipoId, TextoHtml = "<h1>{{Projeto.Nome}}</h1><p>{{Execucao.Id}} {{Usuario.Nome}}</p>" });
             var original = await modelos.BuscarPorIdAsync(id);
             Assert.True(original.DocumentoValido); Assert.NotNull(original.Texto);

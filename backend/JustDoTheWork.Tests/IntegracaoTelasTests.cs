@@ -2,12 +2,13 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AngleSharp.Html.Parser;
-using JustDoTheWork.Controller;
-using JustDoTheWork.DTO;
-using JustDoTheWork.Entity;
-using JustDoTheWork.Entity.DatabaseClasses;
-using JustDoTheWork.Infrastructure;
-using JustDoTheWork.Infrastructure.Repository;
+using JustDoTheWork.Application.DTOs;
+using JustDoTheWork.Application.Services;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Domain.Entities;
+using JustDoTheWork.Infrastructure.Persistence;
+using JustDoTheWork.Infrastructure.Persistence.Repositories;
+using JustDoTheWork.Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -356,7 +357,7 @@ public sealed class IntegracaoTelasTests
     public async Task LoginRecusaHashInvalidoLogonAmbiguoPerfilInvalidoELimitaTentativas()
     {
         await using var banco = await BancoTeste.CriarAsync();
-        var autenticacao = new JustDoTheWork.Controller.AutenticacaoController(new AutenticacaoRepository(banco), new SenhaService());
+        var autenticacao = new JustDoTheWork.Application.Services.AutenticacaoService(new AutenticacaoRepository(banco), new SenhaService());
         Assert.Equal(ErroNegocio.NaoAutenticado, (await Assert.ThrowsAsync<ExcecaoNegocio>(() => autenticacao.EntrarAsync(new() { Logon = "hist", Senha = Senha }))).Erro);
         var senhas = new SenhaService();
         Assert.False(senhas.Verificar(new string('é', 37), senhas.GerarHash(new string('é', 36))));

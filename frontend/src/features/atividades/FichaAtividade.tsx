@@ -74,7 +74,7 @@ export function FichaAtividade({ atividade, projetos, usuario, tituloRef, ativa,
     if (operacao === 'recarregar') { aoRecarregar(); return }
     if (['gravar', 'avancar', 'devolver'].includes(operacao) && !validar(operacao === 'avancar')) return
     if ((operacao === 'vincular' || (operacao === 'avancar' && atividade && atividade.etapa < 3)) && !destino) { definirErro(`Selecione um responsável do tipo ${tipoSelecao}.`); return }
-    const dados: DadosAtividade = { nome: nome.trim(), projetoId: Number(projeto), ...(descricaoEditada !== null ? { descricaoHtml: descricaoEditada } : { descricao: atividade?.descricao ?? null }) }
+    const dados: DadosAtividade = { nome: nome.trim(), projetoId: Number(projeto), ...(descricaoEditada !== null ? { descricaoHtml: descricaoEditada } : {}) }
     trava.current = true
     definirOcupado(true)
     definirErro('')
@@ -84,11 +84,12 @@ export function FichaAtividade({ atividade, projetos, usuario, tituloRef, ativa,
         const criado = await api.incluirAtividade({ ...dados, ...(responsavel ? { usuarioResponsavelId: Number(responsavel) } : {}) })
         mensagem = `Atividade ${criado.id} incluída com sucesso.`
       } else if (atividade && versao) {
-        if (operacao === 'gravar') { await api.editarAtividade(atividade.id, { ...dados, versao }); mensagem = 'Atividade atualizada com sucesso.' }
+        const alteracao = { ...dados, versao, ...(descricaoEditada === null ? { preservarDescricao: true } : {}) }
+        if (operacao === 'gravar') { await api.editarAtividade(atividade.id, alteracao); mensagem = 'Atividade atualizada com sucesso.' }
         if (operacao === 'excluir') { await api.excluirAtividade(atividade.id, versao); mensagem = 'Atividade excluída com sucesso.' }
         if (operacao === 'cancelar') { await api.cancelarAtividade(atividade.id, versao); mensagem = 'Atividade cancelada. Os períodos abertos foram encerrados.' }
-        if (operacao === 'avancar') { await api.avancarAtividade(atividade.id, { ...dados, versao, ...(destino ? { usuarioDestinoId: Number(destino) } : {}) }); mensagem = atividade.etapa === 3 ? 'Atividade finalizada pelo tester.' : `Atividade encaminhada para ${etapasAtividade[atividade.etapa + 1]}.` }
-        if (operacao === 'devolver') { await api.devolverDesenvolvedor(atividade.id, { ...dados, versao }); mensagem = 'Atividade devolvida ao desenvolvedor anterior, com status Pendente.' }
+        if (operacao === 'avancar') { await api.avancarAtividade(atividade.id, { ...alteracao, ...(destino ? { usuarioDestinoId: Number(destino) } : {}) }); mensagem = atividade.etapa === 3 ? 'Atividade finalizada pelo tester.' : `Atividade encaminhada para ${etapasAtividade[atividade.etapa + 1]}.` }
+        if (operacao === 'devolver') { await api.devolverDesenvolvedor(atividade.id, alteracao); mensagem = 'Atividade devolvida ao desenvolvedor anterior, com status Pendente.' }
         if (operacao === 'vincular') { await api.vincularResponsavel(atividade.id, versao, Number(destino)); mensagem = 'Responsável vinculado com sucesso.' }
       }
       definirAcao(null)

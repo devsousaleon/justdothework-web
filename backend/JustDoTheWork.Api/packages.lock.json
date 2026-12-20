@@ -262,29 +262,23 @@
         "resolved": "9.0.11",
         "contentHash": "s8yUYuYYu+PAwvBdhLG1KyrGrk9gkYeuPxfAsXsTqqWyepwSyEw8hAaflW4nO98NG52YpYI1am2+9o+79h2RtQ=="
       },
-      "justdothework.controller": {
+      "justdothework.application": {
         "type": "Project",
         "dependencies": {
-          "BCrypt.Net-Next": "[4.2.0, )",
-          "HtmlToOpenXml": "[4.0.0, )",
-          "JustDoTheWork.Infrastructure": "[1.0.0, )",
-          "System.IO.Packaging": "[10.0.13, )"
+          "JustDoTheWork.Domain": "[1.0.0, )"
         }
       },
-      "justdothework.dto": {
-        "type": "Project",
-        "dependencies": {
-          "JustDoTheWork.Entity": "[1.0.0, )"
-        }
-      },
-      "justdothework.entity": {
+      "justdothework.domain": {
         "type": "Project"
       },
       "justdothework.infrastructure": {
         "type": "Project",
         "dependencies": {
-          "JustDoTheWork.DTO": "[1.0.0, )",
+          "BCrypt.Net-Next": "[4.2.0, )",
+          "HtmlToOpenXml": "[4.0.0, )",
+          "JustDoTheWork.Application": "[1.0.0, )",
           "Microsoft.EntityFrameworkCore.SqlServer": "[10.0.13, )",
+          "System.IO.Packaging": "[10.0.13, )",
           "System.Security.Cryptography.Pkcs": "[10.0.13, )"
         }
       }

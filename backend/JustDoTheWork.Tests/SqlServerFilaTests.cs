@@ -1,10 +1,12 @@
 using System.Text.Json;
-using JustDoTheWork.Controller;
-using JustDoTheWork.DTO;
-using JustDoTheWork.Entity;
-using JustDoTheWork.Entity.DatabaseClasses;
-using JustDoTheWork.Infrastructure;
-using JustDoTheWork.Infrastructure.Repository;
+using JustDoTheWork.Application.DTOs;
+using JustDoTheWork.Application.Services;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Domain.Entities;
+using JustDoTheWork.Infrastructure.Documents;
+using JustDoTheWork.Infrastructure.Persistence;
+using JustDoTheWork.Infrastructure.Persistence.Repositories;
+using JustDoTheWork.Infrastructure.Time;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -48,17 +50,18 @@ public sealed class SqlServerFilaTests
                 await context.SaveChangesAsync();
                 idAtividade = atividade.Id; idPrimeiro = primeiro.Id; idSegundo = segundo.Id;
             }
-            AtividadeController Controller(int id)
+            AtividadeService Controller(int id)
             {
                 var ator = new UsuarioAtualTeste { Sessao = BancoTeste.Sessao(id, FluxoAtividade.Desenvolvedor) };
-                var repository = new AtividadeRepository(factory, ator, new ExecucaoRepository(factory, ator), new RelogioAplicacao(TimeProvider.System));
-                return new(repository, new DocumentoDescricaoService());
+                var repository = new AtividadeRepository(factory, ator);
+                var documentos = new DocumentoDescricaoService();
+                return new(repository, documentos, new MovimentacaoAtividadeService(repository, ator, new RelogioAplicacao(TimeProvider.System), documentos));
             }
             var primeiroController = Controller(idPrimeiro);
             var segundoController = Controller(idSegundo);
             var original = await primeiroController.BuscarPorIdAsync(idAtividade);
             var largada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            async Task<Exception?> Tentar(AtividadeController controller)
+            async Task<Exception?> Tentar(AtividadeService controller)
             {
                 await largada.Task;
                 try

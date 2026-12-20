@@ -1,0 +1,18 @@
+using JustDoTheWork.Domain;
+using JustDoTheWork.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace JustDoTheWork.Infrastructure.Persistence.Mappings.SqlServer;
+
+public sealed class ProjetoMapping : IEntityTypeConfiguration<Projeto>
+{
+    public void Configure(EntityTypeBuilder<Projeto> builder)
+    {
+        builder.ToTable("Projeto");
+
+        builder.HasKey(p => p.Id);
+        builder.Property(p => p.Id).HasColumnName("Id").ValueGeneratedOnAdd();
+        builder.Property(p => p.Nome).HasColumnName("Nome").HasMaxLength(50).IsUnicode(false).IsRequired();
+    }
+}

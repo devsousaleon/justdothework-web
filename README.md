@@ -54,7 +54,7 @@ justdothework-web/
 ├── frontend/
 │   ├── src/
 │   │   ├── lib/api.ts           # Comunicação HTTP com a API
-│   │   ├── features/autenticacao/ # Login e recuperação
+│   │   ├── features/autenticacao/ # Tela de login
 │   │   ├── features/principal/   # Tela principal e resumo do banco
 │   │   ├── features/tarefas/     # Quadro de tarefas, regras e arraste
 │   │   ├── features/atividades/  # Consulta, ficha, documento e histórico
@@ -63,11 +63,10 @@ justdothework-web/
 │   └── vite.config.ts           # Desenvolvimento e proxy da API
 ├── backend/
 │   ├── JustDoTheWork.Api/       # Endpoints HTTP e composição das dependências
-│   ├── JustDoTheWork.Controller/ # Regras e validações de aplicação
-│   ├── JustDoTheWork.DTO/       # Entradas, respostas e pesquisas
-│   ├── JustDoTheWork.Entity/    # Entidades e fluxo do desktop
-│   ├── JustDoTheWork.Infrastructure/ # EF Core, mappings e repositories
-│   ├── JustDoTheWork.Tests/     # Testes de backend
+│   ├── JustDoTheWork.Application/ # Casos de uso, DTOs e interfaces
+│   ├── JustDoTheWork.Domain/    # Entidades, estados e políticas de negócio
+│   ├── JustDoTheWork.Infrastructure/ # EF Core, SQL Server, documentos e senhas
+│   ├── JustDoTheWork.Tests/     # Arquitetura, casos de uso, banco e HTTP
 │   ├── SqlServer/              # Atualizações de esquema
 │   └── README.md               # Configuração, contratos e regras da API
 ├── JustDoTheWork.Web.sln
@@ -98,7 +97,7 @@ O frontend utiliza `fetch`, disponível no navegador. As versões resolvidas est
 
 ## Banco, login e sessão
 
-As camadas seguem a arquitetura do desktop: API → Controller → Infrastructure, com DTOs e entidades compartilhados. A preparação do esquema é manual.
+O backend segue [Arquitetura Limpa](backend/README.md#arquitetura-limpa). `Application` depende somente de `Domain`; `Infrastructure` implementa as interfaces da aplicação; a API expõe os endpoints e compõe as dependências. Os casos de uso não conhecem EF Core, SQL Server, BCrypt ou bibliotecas de DOCX. A compatibilidade com o esquema e os documentos do desktop é preservada. A preparação do esquema é manual.
 
 Para atualizar uma base existente, aplique os scripts de SQL Server na ordem abaixo. As alterações são aditivas e idempotentes.
 
@@ -117,7 +116,7 @@ O login aceita até oito tentativas por minuto por endereço IP. As escritas, in
 O botão do usuário no canto superior direito abre um painel com tema claro/escuro, nome **JustDoTheWork** e versão **1.0**. No tema escuro, o sol oferece a mudança para claro; no tema claro, a lua oferece a mudança para escuro. A troca suaviza a tela e anima os ícones com rotação, escala e transparência; em navegadores sem transição nativa, usa uma alternativa por cores. A preferência de reduzir movimentos desativa essas animações. A preferência de tema fica salva apenas no navegador e é mantida ao recarregar. O painel fecha ao clicar fora, pressionar Esc ou mover o foco para fora dele. No topo do menu lateral, **Meu espaço de trabalho** aparece em destaque.
 
 - **Visão geral:** nome real, resumo das suas atividades em execução/pausadas e gráfico calculado no banco. O projeto em foco prioriza uma atividade sua em execução, depois pausada e pendente. O gráfico representa atividades atualmente sob sua responsabilidade; execuções antigas sem autoria continuam sem atribuição histórica.
-- **Visualização de Tarefas:** carrega atividades abertas dos projetos acessíveis e conserva Pendente, Executando e Pausado. A mudança de status é confirmada pela API; iniciar cria um período, e pausar/retornar a Pendente encerra o período na mesma transação. Em conflito, o quadro é atualizado. A ordenação na mesma coluna vale somente nesta sessão, pois o banco não possui uma coluna de ordem.
+- **Visualização de Tarefas:** carrega atividades abertas dos projetos acessíveis e conserva Pendente, Executando e Pausado. A API confirma a mudança de status. Iniciar cria um período. Pausar ou retornar a Pendente encerra o período na mesma transação. A ordem dos cartões é mantida durante a sessão da interface, inclusive nas atualizações automáticas. A resposta do servidor determina o status e os cartões disponíveis.
 - **Cadastro de Atividades:** consulta ao servidor por nome, os seis status do banco, projeto pelo ID real e início/fim de criação inclusivos. A ficha faz uma nova leitura por ID e mantém a animação lateral e os filtros. Inclui gravação, edição, descarte de alterações, cancelamento da atividade, exclusão, avanço, devolução pelo tester e histórico de execuções.
 - **Cadastro de Usuários:** consulta por nome, paginação e ficha por ID, com inclusão, edição, gravação, cancelamento da edição e exclusão confirmada. Nome, logon e perfil vêm do banco; a API nunca retorna senha ou hash. Os tipos disponíveis são carregados pelos IDs do banco, na ordem Historiador, Desenvolvedor, QA Tester e Tech Lead. A ficha mantém a animação lateral e o filtro após gravar.
 - **Cadastro de Modelos de Impressões:** filtros por nome, ativo (Todos/Sim/Não) e tipo, grid paginada, ações laterais e ficha deslizante com Gravar, Cancelar e Excluir. Nome e tipo existente são obrigatórios. O editor permite inserir campos do sistema, formatar texto e criar tabelas/imagens. Os dados são gravados nas tabelas existentes `ModeloRelatorio` e `TipoModelo`, sem alterações de esquema.
@@ -141,7 +140,7 @@ Nos formulários e diálogos, Enter em campos de uma linha, seletores, datas, n�
 - **Devolver ao desenvolvedor:** disponível ao QA responsável. Retorna para Desenvolvimento/Pendente e reserva a tarefa exclusivamente para o último desenvolvedor registrado. O histórico permanece intacto.
 - **Excluir:** Historiador responsável ou Tech Lead, na primeira etapa, em Pendente ou Análise, sem qualquer execução anterior. Cancelar atividade é uma operação diferente: encerra o período aberto e mantém o histórico.
 
-Os documentos continuam no mesmo campo binário do desktop, em DOCX. Alterar apenas nome ou projeto preserva os bytes originais. A leitura de documentos antigos usa conversão semântica: layouts avançados podem mudar quando a descrição for editada e gravada pela Web. A ficha avisa dessa condição e permite baixar o original. Documentos inválidos não são descartados automaticamente.
+Os documentos continuam no mesmo campo binário do desktop, em DOCX. Alterar apenas nome ou projeto preserva o arquivo no servidor e envia somente os dados da edição. A leitura de documentos antigos usa conversão semântica. Layouts avançados podem mudar quando a descrição for editada e gravada pela Web. A ficha avisa dessa condição e permite baixar o original. Documentos inválidos não são descartados automaticamente.
 
 Cada novo período iniciado pela Web registra o usuário autenticado e a etapa da execução, além de início/fim. As colunas aceitam nulo para preservar o legado. Sem modificar o desktop, períodos novos criados por ele também podem ficar sem esses metadados. A devolução usa primeiro as execuções identificadas e, na ausência delas, o último desenvolvedor registrado no encaminhamento pela Web; sem evidência, bloqueia a devolução em vez de escolher alguém por aproximação.
 
@@ -175,5 +174,7 @@ npm run lint
 npm test
 npm run test:api
 ```
+
+O [workflow de CI](.github/workflows/ci.yml) roda lint, build e testes em pull requests e em pushes para a branch `main`.
 
 Os testes de gravação e autenticação usam uma base SQLite isolada. A verificação opcional `JDW_TESTAR_SQL_EXISTENTE=1` executa somente consultas no SQL Server configurado. `JDW_TESTAR_SQL_ISOLADO=1` testa a disputa de uma tarefa em um banco SQL Server temporário, criado e removido pelo teste. Veja [os contratos, rotas e regras do backend](backend/README.md).

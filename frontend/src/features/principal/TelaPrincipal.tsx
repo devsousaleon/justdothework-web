@@ -12,8 +12,9 @@ import { ConsultaExecucoes } from '../execucoes/ConsultaExecucoes'
 import { DetalhesTarefa } from '../tarefas/DetalhesTarefa'
 import { ehOperacional, podeAcessarSecao, secaoInicial } from '../../lib/perfis'
 import { criarTarefas, numeroStatus } from '../tarefas/integracao'
-import { contarTarefas, moverTarefa } from '../tarefas/movimentacao'
-import type { StatusTarefa, Tarefa } from '../tarefas/tipos'
+import { aplicarOrdemTarefas, contarTarefas, moverTarefa } from '../tarefas/movimentacao'
+import type { PosicaoTarefa } from '../tarefas/movimentacao'
+import type { StatusTarefa } from '../tarefas/tipos'
 import { api, mensagemErro } from '../../lib/api'
 import type { Painel, UsuarioSessao } from '../../lib/contratos'
 import { useConsulta } from '../../lib/useConsulta'
@@ -43,14 +44,15 @@ export function TelaPrincipal({ usuario, tema, aoAlternarTema, aoSair, aoAtualiz
   const [menuMovelAberto, definirMenuMovelAberto] = useState(false)
   const painel = useConsulta(api.painel, true)
   const recarregarPainel = painel.recarregar
-  const [quadro, definirQuadro] = useState<{ origem: Painel; tarefas: Tarefa[] } | null>(null)
-  const tarefas = quadro?.origem === painel.dados ? quadro?.tarefas ?? [] : criarTarefas(painel.dados?.tarefas ?? [], usuario)
+  const [quadro, definirQuadro] = useState<{ origem: Painel; ordem: PosicaoTarefa[] } | null>(null)
+  const tarefasDoServidor = criarTarefas(painel.dados?.tarefas ?? [], usuario)
+  const tarefas = quadro ? aplicarOrdemTarefas(tarefasDoServidor, quadro.ordem, quadro.origem === painel.dados) : tarefasDoServidor
   const [gravando, definirGravando] = useState(false)
   const gravacaoEmCurso = useRef(false)
   const [saindo, definirSaindo] = useState(false)
   const [erroSaida, definirErroSaida] = useState('')
   const idsProprios = new Set(painel.dados?.tarefas.filter((item) => item.usuarioResponsavelId === usuario.id).map((item) => String(item.id)))
-  const tarefasProprias = tarefas.filter((tarefa) => idsProprios.has(tarefa.id))
+  const tarefasProprias = tarefasDoServidor.filter((tarefa) => idsProprios.has(tarefa.id))
   const atividadesDoDia = tarefasProprias.filter((tarefa) => tarefa.status !== 'pendente')
   const contagensProprias = contarTarefas(tarefasProprias)
   const botaoMenu = useRef<HTMLButtonElement>(null)
@@ -136,18 +138,20 @@ export function TelaPrincipal({ usuario, tema, aoAlternarTema, aoSair, aoAtualiz
   }
 
   async function movimentarTarefa(id: string, destino: StatusTarefa, indice: number) {
-    const atividade = painel.dados?.tarefas.find((item) => String(item.id) === id)
+    const origem = painel.dados
+    const atividade = origem?.tarefas.find((item) => String(item.id) === id)
     const tarefa = tarefas.find((item) => item.id === id)
-    if (!atividade || !tarefa?.podeMover || gravacaoEmCurso.current || painel.carregando) throw new Error('Aguarde a atualização do quadro e tente novamente.')
+    if (!origem || !atividade || !tarefa?.podeMover || gravacaoEmCurso.current || painel.carregando) throw new Error('Aguarde a atualização do quadro e tente novamente.')
+    const ordem = moverTarefa(tarefas, id, destino, indice).map(({ id, status }) => ({ id, status }))
     if (tarefa.status === destino) {
-      definirQuadro({ origem: painel.dados!, tarefas: moverTarefa(tarefas, id, destino, indice) })
+      definirQuadro({ origem, ordem })
       return
     }
     gravacaoEmCurso.current = true
     definirGravando(true)
     try {
       await api.alterarStatus(atividade, numeroStatus[destino])
-      definirQuadro({ origem: painel.dados!, tarefas: moverTarefa(tarefas, id, destino, indice) })
+      definirQuadro({ origem, ordem })
     } finally {
       gravacaoEmCurso.current = false
       definirGravando(false)

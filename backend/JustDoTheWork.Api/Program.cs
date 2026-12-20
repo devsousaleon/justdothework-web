@@ -1,18 +1,13 @@
+using System.Threading.RateLimiting;
 using JustDoTheWork.Api;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
-using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false)
     .AddEnvironmentVariables().AddCommandLine(args);
 
-builder.Services.AddControllers(options => options.Filters.Add<ValidarAntiforgeryFilter>())
-    .ConfigureApplicationPartManager(manager =>
-    {
-        foreach (var part in manager.ApplicationParts.Where(part => part.Name == "JustDoTheWork.Controller").ToArray())
-            manager.ApplicationParts.Remove(part);
-    });
+builder.Services.AddControllers(options => options.Filters.Add<ValidarAntiforgeryFilter>());
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TratamentoExcecoes>();
@@ -46,6 +41,7 @@ builder.Services.AddRateLimiter(options =>
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseMiddleware<CancelamentoRequisicaoMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {

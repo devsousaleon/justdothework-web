@@ -1,6 +1,6 @@
-using JustDoTheWork.DTO;
-using JustDoTheWork.Entity;
-using JustDoTheWork.Entity.DatabaseClasses;
+using JustDoTheWork.Application.DTOs;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -32,36 +32,36 @@ public sealed class FiltrosExecucoesTests
     {
         await using var banco = await Preparar();
         var filtro = new FiltroPesquisaExecucaoDTO { ProjetoId = 7, DataInicio = new(2026, 10, 19), DataFim = new(2026, 10, 19), Etapa = EtapaAtividade.Desenvolvedor, UsuarioId = 202, TamanhoPagina = 1 };
-        var resultado = await banco.ControllerExecucoes.PesquisarAsync(filtro);
+        var resultado = await banco.ServicoExecucoes.PesquisarAsync(filtro);
         Assert.Equal(22, Assert.Single(resultado.Itens).Id);
         filtro.DataFim = null;
-        resultado = await banco.ControllerExecucoes.PesquisarAsync(filtro);
+        resultado = await banco.ServicoExecucoes.PesquisarAsync(filtro);
         Assert.Equal(2, resultado.Total); Assert.Equal(25, Assert.Single(resultado.Itens).Id);
         filtro.Pagina = 2;
-        Assert.Equal(22, Assert.Single((await banco.ControllerExecucoes.PesquisarAsync(filtro)).Itens).Id);
+        Assert.Equal(22, Assert.Single((await banco.ServicoExecucoes.PesquisarAsync(filtro)).Itens).Id);
         filtro.AtividadeId = 9;
-        Assert.Empty((await banco.ControllerExecucoes.PesquisarAsync(filtro)).Itens);
-        Assert.Equal(6, (await banco.ControllerExecucoes.PesquisarAsync(new())).Total);
+        Assert.Empty((await banco.ServicoExecucoes.PesquisarAsync(filtro)).Itens);
+        Assert.Equal(6, (await banco.ServicoExecucoes.PesquisarAsync(new())).Total);
     }
 
     [Fact]
     public async Task DatasUsamInicioEFimReaisIncluemLimitesEFimExcluiAbertas()
     {
         await using var banco = await Preparar();
-        Assert.Equal([21, 22, 26], (await banco.ControllerExecucoes.PesquisarAsync(new() { DataFim = new(2026, 10, 19) })).Itens.Select(e => e.Id).Order());
-        Assert.Equal([22, 23, 24, 25], (await banco.ControllerExecucoes.PesquisarAsync(new() { DataInicio = new(2026, 10, 19) })).Itens.Select(e => e.Id).Order());
-        Assert.Equal(22, Assert.Single((await banco.ControllerExecucoes.PesquisarAsync(new() { DataInicio = new(2026, 10, 19), DataFim = new(2026, 10, 19) })).Itens).Id);
-        Assert.Equal(5, (await banco.ControllerExecucoes.PesquisarAsync(new() { DataFim = DateOnly.MaxValue })).Total);
+        Assert.Equal([21, 22, 26], (await banco.ServicoExecucoes.PesquisarAsync(new() { DataFim = new(2026, 10, 19) })).Itens.Select(e => e.Id).Order());
+        Assert.Equal([22, 23, 24, 25], (await banco.ServicoExecucoes.PesquisarAsync(new() { DataInicio = new(2026, 10, 19) })).Itens.Select(e => e.Id).Order());
+        Assert.Equal(22, Assert.Single((await banco.ServicoExecucoes.PesquisarAsync(new() { DataInicio = new(2026, 10, 19), DataFim = new(2026, 10, 19) })).Itens).Id);
+        Assert.Equal(5, (await banco.ServicoExecucoes.PesquisarAsync(new() { DataFim = DateOnly.MaxValue })).Total);
     }
 
     [Fact]
     public async Task CadaFiltroFuncionaSozinhoESemProjetoOuAutorLegadoContinuaAcessivel()
     {
         await using var banco = await Preparar();
-        Assert.Equal(24, Assert.Single((await banco.ControllerExecucoes.PesquisarAsync(new() { ProjetoId = 9 })).Itens).Id);
-        Assert.Equal([23, 24], (await banco.ControllerExecucoes.PesquisarAsync(new() { Etapa = EtapaAtividade.QATester })).Itens.Select(e => e.Id).Order());
-        Assert.Equal([21, 22, 25], (await banco.ControllerExecucoes.PesquisarAsync(new() { UsuarioId = 202 })).Itens.Select(e => e.Id).Order());
-        Assert.Contains((await banco.ControllerExecucoes.PesquisarAsync(new())).Itens, e => e.Id == 26 && e.UsuarioId == null && e.Etapa == null);
+        Assert.Equal(24, Assert.Single((await banco.ServicoExecucoes.PesquisarAsync(new() { ProjetoId = 9 })).Itens).Id);
+        Assert.Equal([23, 24], (await banco.ServicoExecucoes.PesquisarAsync(new() { Etapa = EtapaAtividade.QATester })).Itens.Select(e => e.Id).Order());
+        Assert.Equal([21, 22, 25], (await banco.ServicoExecucoes.PesquisarAsync(new() { UsuarioId = 202 })).Itens.Select(e => e.Id).Order());
+        Assert.Contains((await banco.ServicoExecucoes.PesquisarAsync(new())).Itens, e => e.Id == 26 && e.UsuarioId == null && e.Etapa == null);
     }
 
     [Theory]
@@ -70,10 +70,10 @@ public sealed class FiltrosExecucoesTests
     public async Task FiltrarNaoPermiteVerPeriodosOuAutoresDeOutroUsuario(int id, string perfil, int outro)
     {
         await using var banco = await Preparar(); banco.Atual.Sessao = BancoTeste.Sessao(id, perfil);
-        Assert.Empty((await banco.ControllerExecucoes.PesquisarAsync(new() { UsuarioId = outro })).Itens);
-        var usuarios = await banco.ControllerExecucoes.UsuariosParaFiltroAsync();
+        Assert.Empty((await banco.ServicoExecucoes.PesquisarAsync(new() { UsuarioId = outro })).Itens);
+        var usuarios = await banco.ServicoExecucoes.UsuariosParaFiltroAsync();
         Assert.Equal(id, Assert.Single(usuarios).Id);
-        var comAutor = await banco.ControllerExecucoes.PesquisarAsync(new() { UsuarioId = id });
+        var comAutor = await banco.ServicoExecucoes.PesquisarAsync(new() { UsuarioId = id });
         Assert.All(comAutor.Itens, e => Assert.Equal(id, e.UsuarioId));
         Assert.DoesNotContain(comAutor.Itens, e => e.Id == 26); // não inventa autoria para o legado
     }
@@ -83,8 +83,8 @@ public sealed class FiltrosExecucoesTests
     public async Task CoordenadorEAnalistaConsultamTodosOsAutoresSemDuplicatas(int id, string perfil)
     {
         await using var banco = await Preparar(); banco.Atual.Sessao = BancoTeste.Sessao(id, perfil);
-        Assert.Equal([202, 303], (await banco.ControllerExecucoes.UsuariosParaFiltroAsync()).Select(u => u.Id));
-        Assert.Equal(2, (await banco.ControllerExecucoes.PesquisarAsync(new() { UsuarioId = 303 })).Total);
+        Assert.Equal([202, 303], (await banco.ServicoExecucoes.UsuariosParaFiltroAsync()).Select(u => u.Id));
+        Assert.Equal(2, (await banco.ServicoExecucoes.PesquisarAsync(new() { UsuarioId = 303 })).Total);
     }
 
     [Fact]
@@ -94,6 +94,6 @@ public sealed class FiltrosExecucoesTests
         foreach (var filtro in new FiltroPesquisaExecucaoDTO[] {
             new() { DataInicio = new(2026, 10, 20), DataFim = new(2026, 10, 19) }, new() { ProjetoId = 0 }, new() { UsuarioId = -1 },
             new() { Etapa = (EtapaAtividade)99 }, new() { DataInicio = new(1752, 1, 1) }, new() { DataFim = new(1, 1, 1) },
-        }) Assert.Equal(ErroNegocio.Validacao, (await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ControllerExecucoes.PesquisarAsync(filtro))).Erro);
+        }) Assert.Equal(ErroNegocio.Validacao, (await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ServicoExecucoes.PesquisarAsync(filtro))).Erro);
     }
 }

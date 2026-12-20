@@ -1,7 +1,8 @@
-using JustDoTheWork.Controller;
-using JustDoTheWork.DTO;
-using JustDoTheWork.Entity;
-using JustDoTheWork.Entity.DatabaseClasses;
+using JustDoTheWork.Application.DTOs;
+using JustDoTheWork.Application.Services;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Domain.Entities;
+using JustDoTheWork.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -14,7 +15,7 @@ public sealed class UsuarioCrudTests
     {
         await using var banco = await BancoTeste.CriarAsync();
         banco.Atual.Sessao = BancoTeste.Sessao(404, FluxoAtividade.TechLead);
-        var controller = new UsuarioController(banco.Usuarios, new SenhaService(), banco.Atual);
+        var controller = new UsuarioService(banco.Usuarios, new SenhaService(), banco.Atual);
         CriarUsuarioDTO Valido() => new() { Nome = "Teste", Logon = "novo", Senha = "senha@123", TipoUsuarioId = 11 };
         Action<CriarUsuarioDTO>[] invalidar = [dados => dados.Nome = " ", dados => dados.Logon = " ", dados => dados.Senha = " ", dados => dados.TipoUsuarioId = 0,
             dados => dados.Nome = new string('a', 31), dados => dados.Logon = new string('a', 31), dados => dados.Senha = new string('á', 37)];
@@ -34,7 +35,7 @@ public sealed class UsuarioCrudTests
     {
         await using var banco = await BancoTeste.CriarAsync();
         banco.Atual.Sessao = BancoTeste.Sessao(404, FluxoAtividade.TechLead);
-        var controller = new UsuarioController(banco.Usuarios, new SenhaService(), banco.Atual);
+        var controller = new UsuarioService(banco.Usuarios, new SenhaService(), banco.Atual);
         var id = await controller.InclusaoAsync(new() { Nome = "Pessoa", Logon = "pessoa", Senha = "senha anterior", TipoUsuarioId = 22 });
         string original;
         await using (var context = banco.CreateDbContext()) original = (await context.Usuarios.SingleAsync(u => u.Id == id)).Senha;
@@ -85,7 +86,7 @@ public sealed class UsuarioCrudTests
     {
         await using var banco = await BancoTeste.CriarAsync();
         banco.Atual.Sessao = BancoTeste.Sessao(id, tipo);
-        var controller = new UsuarioController(banco.Usuarios, new SenhaService(), banco.Atual);
+        var controller = new UsuarioService(banco.Usuarios, new SenhaService(), banco.Atual);
         Assert.Equal(ErroNegocio.AcessoNegado, (await Assert.ThrowsAsync<ExcecaoNegocio>(() => controller.InclusaoAsync(new() { Nome = "Novo", Logon = "novo", Senha = "senha", TipoUsuarioId = 11 }))).Erro);
         Assert.Equal(ErroNegocio.AcessoNegado, (await Assert.ThrowsAsync<ExcecaoNegocio>(() => controller.EdicaoAsync(404, new() { Nome = "Alterado", Logon = "lead", TipoUsuarioId = 44 }))).Erro);
         Assert.Equal(ErroNegocio.AcessoNegado, (await Assert.ThrowsAsync<ExcecaoNegocio>(() => controller.ExclusaoAsync(404))).Erro);

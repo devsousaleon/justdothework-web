@@ -1,4 +1,4 @@
-type NomeIcone = 'marca' | 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'seta' | 'voltar' | 'erro' | 'sucesso' | 'fechar' | 'chave'
+type NomeIcone = 'marca' | 'usuario' | 'cadeado' | 'olho' | 'olho-fechado' | 'seta' | 'erro' | 'sucesso' | 'fechar'
 
 export function IconeAutenticacao({ nome, className = '' }: { nome: NomeIcone; className?: string }) {
   return (
@@ -9,11 +9,9 @@ export function IconeAutenticacao({ nome, className = '' }: { nome: NomeIcone; c
       {nome === 'olho' && <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>}
       {nome === 'olho-fechado' && <><path d="m3 3 18 18M10.6 5.1A12 12 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 4M6.2 6.2A21 21 0 0 0 2 12s3.5 7 10 7a12 12 0 0 0 5.2-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>}
       {nome === 'seta' && <><path d="M4 12h15m-6-6 6 6-6 6" /></>}
-      {nome === 'voltar' && <><path d="M20 12H5m6-6-6 6 6 6" /></>}
       {nome === 'erro' && <><circle cx="12" cy="12" r="9" /><path d="M12 7v6m0 4h.01" /></>}
       {nome === 'sucesso' && <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>}
       {nome === 'fechar' && <path d="m6 6 12 12M18 6 6 18" />}
-      {nome === 'chave' && <><circle cx="8" cy="9" r="5" /><path d="m12 12 8 8m-3-3 3-3m-6 0 3-3" /></>}
     </svg>
   )
 }

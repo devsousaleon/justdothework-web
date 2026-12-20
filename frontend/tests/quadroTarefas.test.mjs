@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { contarTarefas, moverTarefa, transicaoPermitida } from '../src/features/tarefas/movimentacao.ts'
+import { aplicarOrdemTarefas, contarTarefas, moverTarefa, transicaoPermitida } from '../src/features/tarefas/movimentacao.ts'
 
 const tarefa = (id, status) => ({ id, nome: `Atividade ${id}`, descricao: 'Descrição preservada', status, categoria: 'Interface', etapa: 'Desenvolvedor', responsavel: 'ADMIN' })
 const coluna = (tarefas, status) => tarefas.filter((item) => item.status === status).map((item) => item.id)
@@ -40,6 +40,26 @@ test('reordenar para baixo e para cima não duplica nem perde cartões', () => {
   const paraBaixo = moverTarefa(entrada, 'A', 'pendente', 2)
   assert.deepEqual(coluna(paraBaixo, 'pendente'), ['B', 'C', 'A'])
   assert.deepEqual(coluna(moverTarefa(paraBaixo, 'A', 'pendente', 0), 'pendente'), ['A', 'B', 'C'])
+})
+
+test('o quadro reaplica a ordem e usa o status, os dados e os cartões da resposta mais recente', () => {
+  const ordem = [tarefa('C', 'pendente'), tarefa('B', 'pendente'), tarefa('A', 'pendente'), tarefa('D', 'executando'), tarefa('E', 'pendente')]
+  const atualizadas = [
+    tarefa('F', 'pendente'), tarefa('A', 'executando'), tarefa('B', 'pendente'),
+    { ...tarefa('C', 'pendente'), nome: 'Nome atualizado', podeMover: false }, tarefa('D', 'executando'),
+  ]
+  const resultado = aplicarOrdemTarefas(atualizadas, ordem)
+  assert.deepEqual(coluna(resultado, 'pendente'), ['C', 'B', 'F'])
+  assert.deepEqual(coluna(resultado, 'executando'), ['D', 'A'])
+  assert.equal(resultado[0], atualizadas[3])
+  assert.equal(resultado.length, atualizadas.length)
+})
+
+test('uma mudança local de coluna só altera o status exibido até a próxima resposta', () => {
+  const tarefas = [tarefa('A', 'pendente'), tarefa('B', 'executando')]
+  const ordem = moverTarefa(tarefas, 'A', 'executando', 0)
+  assert.deepEqual(coluna(aplicarOrdemTarefas(tarefas, ordem, true), 'executando'), ['A', 'B'])
+  assert.deepEqual(coluna(aplicarOrdemTarefas(tarefas, ordem), 'executando'), ['B'])
 })
 
 test('uma coluna vazia aceita uma atividade e a origem pode ficar vazia', () => {

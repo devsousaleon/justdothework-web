@@ -1,9 +1,10 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
-using JustDoTheWork.Controller;
-using JustDoTheWork.DTO;
-using JustDoTheWork.Entity;
+using JustDoTheWork.Application.DTOs;
+using JustDoTheWork.Application.Services;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Infrastructure.Documents;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -16,14 +17,14 @@ public sealed class DescricaoEEdicaoTests
     {
         await using var banco = await BancoTeste.CriarAsync();
         foreach (var dados in new[] { new CriarAtividadeDTO { Nome = " ", ProjetoId = 7 }, new CriarAtividadeDTO { Nome = "Nome", ProjetoId = 0 } })
-            await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ControllerAtividades.InclusaoAsync(dados));
-        var id = await banco.ControllerAtividades.InclusaoAsync(new() { Nome = "Só nome e projeto", ProjetoId = 7 });
-        var atividade = await banco.ControllerAtividades.BuscarPorIdAsync(id);
+            await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ServicoAtividades.InclusaoAsync(dados));
+        var id = await banco.ServicoAtividades.InclusaoAsync(new() { Nome = "Só nome e projeto", ProjetoId = 7 });
+        var atividade = await banco.ServicoAtividades.BuscarPorIdAsync(id);
         Assert.Null(atividade.Descricao);
         Assert.Equal(101, atividade.UsuarioResponsavelId);
-        await banco.ControllerAtividades.EdicaoAsync(id, new() { Nome = "Editada sem descrição", ProjetoId = 7, Versao = Versao(atividade) });
-        Assert.Null((await banco.ControllerAtividades.BuscarPorIdAsync(id)).Descricao);
-        await banco.ControllerAtividades.ExclusaoAsync(id, Versao(await banco.ControllerAtividades.BuscarPorIdAsync(id)));
+        await banco.ServicoAtividades.EdicaoAsync(id, new() { Nome = "Editada sem descrição", ProjetoId = 7, Versao = Versao(atividade) });
+        Assert.Null((await banco.ServicoAtividades.BuscarPorIdAsync(id)).Descricao);
+        await banco.ServicoAtividades.ExclusaoAsync(id, Versao(await banco.ServicoAtividades.BuscarPorIdAsync(id)));
     }
 
     [Fact]
@@ -31,14 +32,14 @@ public sealed class DescricaoEEdicaoTests
     {
         await using var banco = await BancoTeste.CriarAsync();
         banco.Atual.Sessao = BancoTeste.Sessao(404, FluxoAtividade.TechLead);
-        var id = await banco.ControllerAtividades.InclusaoAsync(new() { Nome = "Para vincular depois", ProjetoId = 7 });
-        var atividade = await banco.ControllerAtividades.BuscarPorIdAsync(id);
+        var id = await banco.ServicoAtividades.InclusaoAsync(new() { Nome = "Para vincular depois", ProjetoId = 7 });
+        var atividade = await banco.ServicoAtividades.BuscarPorIdAsync(id);
         Assert.Null(atividade.UsuarioResponsavelId);
-        await banco.ControllerAtividades.EdicaoAsync(id, new() { Nome = "Tech Lead pode editar", ProjetoId = 7, Versao = Versao(atividade) });
-        atividade = await banco.ControllerAtividades.BuscarPorIdAsync(id);
+        await banco.ServicoAtividades.EdicaoAsync(id, new() { Nome = "Tech Lead pode editar", ProjetoId = 7, Versao = Versao(atividade) });
+        atividade = await banco.ServicoAtividades.BuscarPorIdAsync(id);
         Assert.Equal("Tech Lead pode editar", atividade.Nome);
-        await banco.ControllerAtividades.VincularResponsavelAsync(id, new() { StatusAtual = atividade.Status, EtapaAtual = atividade.Etapa, UsuarioResponsavelAtualId = null, Revisao = atividade.Revisao, UsuarioResponsavelId = 101 });
-        Assert.Equal(101, (await banco.ControllerAtividades.BuscarPorIdAsync(id)).UsuarioResponsavelId);
+        await banco.ServicoAtividades.VincularResponsavelAsync(id, new() { StatusAtual = atividade.Status, EtapaAtual = atividade.Etapa, UsuarioResponsavelAtualId = null, Revisao = atividade.Revisao, UsuarioResponsavelId = 101 });
+        Assert.Equal(101, (await banco.ServicoAtividades.BuscarPorIdAsync(id)).UsuarioResponsavelId);
     }
 
     [Theory]
@@ -50,7 +51,7 @@ public sealed class DescricaoEEdicaoTests
     public async Task AvancoRecusaDescricaoSemConteudo(string? descricao)
     {
         await using var banco = await BancoTeste.CriarAsync();
-        await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ControllerAtividades.AvancarAtividadeAsync(8,
+        await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ServicoAtividades.AvancarAtividadeAsync(8,
             new() { Nome = "Atividade de teste", ProjetoId = 7, DescricaoHtml = descricao, UsuarioDestinoId = 202, Versao = BancoTeste.Versao(new() { Status = StatusAtividade.Pendente, Etapa = EtapaAtividade.Historiador, UsuarioResponsavelId = 101 }) }));
         Assert.Equal(EtapaAtividade.Historiador, (await banco.LerAsync()).Etapa);
     }
@@ -73,10 +74,53 @@ public sealed class DescricaoEEdicaoTests
         }
         Assert.Contains("font-size:18pt", documentos.LerHtml(bytes));
         await using var banco = await BancoTeste.CriarAsync();
-        var id = await banco.ControllerAtividades.InclusaoAsync(new() { Nome = "Documento", ProjetoId = 7, DescricaoHtml = html });
-        var original = await banco.ControllerAtividades.BuscarPorIdAsync(id);
-        await banco.ControllerAtividades.EdicaoAsync(id, new() { Nome = "Apenas nome", ProjetoId = 7, Descricao = original.Descricao, Versao = Versao(original) });
-        Assert.Equal(original.Descricao, (await banco.ControllerAtividades.BuscarPorIdAsync(id)).Descricao);
+        var id = await banco.ServicoAtividades.InclusaoAsync(new() { Nome = "Documento", ProjetoId = 7, DescricaoHtml = html });
+        var original = await banco.ServicoAtividades.BuscarPorIdAsync(id);
+        await banco.ServicoAtividades.EdicaoAsync(id, new() { Nome = "Apenas nome", ProjetoId = 7, Descricao = original.Descricao, Versao = Versao(original) });
+        Assert.Equal(original.Descricao, (await banco.ServicoAtividades.BuscarPorIdAsync(id)).Descricao);
+    }
+
+    [Fact]
+    public async Task EditarNomePreservaDocumentoLegadoAcimaDoLimiteDeEnvio()
+    {
+        await using var banco = await BancoTeste.CriarAsync();
+        var bytes = new byte[10 * 1024 * 1024 + 1];
+        bytes[^1] = 7;
+        await using (var context = banco.CreateDbContext())
+        {
+            (await context.Atividades.SingleAsync()).Descricao = bytes;
+            await context.SaveChangesAsync();
+        }
+
+        var versao = BancoTeste.Versao(await banco.LerAsync());
+        var servico = banco.ServicoAtividades;
+        await servico.EdicaoAsync(8, new() { Nome = "Novo nome", ProjetoId = 7, Versao = versao, PreservarDescricao = true });
+
+        var atividade = await banco.LerAsync();
+        Assert.Equal("Novo nome", atividade.Nome);
+        Assert.Equal(bytes, atividade.Descricao);
+    }
+
+    [Fact]
+    public async Task AvancoValidaDocumentoArmazenadoEConservaOsBytesQuandoPreservado()
+    {
+        await using var banco = await BancoTeste.CriarAsync();
+        var servico = banco.ServicoAtividades;
+        var dados = new AvancarAtividadeDTO
+        {
+            Nome = "Atividade de teste", ProjetoId = 7, UsuarioDestinoId = 202, PreservarDescricao = true,
+            Versao = BancoTeste.Versao(await banco.LerAsync()),
+        };
+        Assert.Equal(ErroNegocio.Validacao, (await Assert.ThrowsAsync<ExcecaoNegocio>(() => servico.AvancarAtividadeAsync(8, dados))).Erro);
+        await servico.EdicaoAsync(8, new() { Nome = dados.Nome, ProjetoId = 7, Versao = dados.Versao, DescricaoHtml = "<p>Requisitos</p>" });
+        var original = await banco.LerAsync();
+        dados.Versao = BancoTeste.Versao(original);
+
+        await servico.AvancarAtividadeAsync(8, dados);
+
+        var atividade = await banco.LerAsync();
+        Assert.Equal(EtapaAtividade.Desenvolvedor, atividade.Etapa);
+        Assert.Equal(original.Descricao, atividade.Descricao);
     }
 
     [Fact]
@@ -98,9 +142,9 @@ public sealed class DescricaoEEdicaoTests
     public async Task RevisaoProtegeEdicoesSimultaneasDoNomeEDocumento()
     {
         await using var banco = await BancoTeste.CriarAsync();
-        var original = await banco.ControllerAtividades.BuscarPorIdAsync(8);
-        await banco.ControllerAtividades.EdicaoAsync(8, new() { Nome = "Primeira edição", ProjetoId = 7, DescricaoHtml = "<p>Conteúdo novo</p>", Versao = Versao(original) });
-        var erro = await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ControllerAtividades.EdicaoAsync(8, new() { Nome = "Edição antiga", ProjetoId = 7, Versao = Versao(original) }));
+        var original = await banco.ServicoAtividades.BuscarPorIdAsync(8);
+        await banco.ServicoAtividades.EdicaoAsync(8, new() { Nome = "Primeira edição", ProjetoId = 7, DescricaoHtml = "<p>Conteúdo novo</p>", Versao = Versao(original) });
+        var erro = await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ServicoAtividades.EdicaoAsync(8, new() { Nome = "Edição antiga", ProjetoId = 7, Versao = Versao(original) }));
         Assert.Equal(ErroNegocio.Conflito, erro.Erro);
         Assert.Equal("Primeira edição", (await banco.LerAsync()).Nome);
     }
@@ -112,7 +156,7 @@ public sealed class DescricaoEEdicaoTests
     {
         await using var banco = await BancoTeste.CriarAsync();
         await using (var contexto = banco.CreateDbContext()) { (await contexto.Atividades.SingleAsync()).Status = status; await contexto.SaveChangesAsync(); }
-        await banco.ControllerAtividades.ExclusaoAsync(8, Versao(await banco.ControllerAtividades.BuscarPorIdAsync(8)));
+        await banco.ServicoAtividades.ExclusaoAsync(8, Versao(await banco.ServicoAtividades.BuscarPorIdAsync(8)));
         await using var final = banco.CreateDbContext();
         Assert.Empty(await final.Atividades.ToListAsync());
     }
@@ -143,13 +187,13 @@ public sealed class DescricaoEEdicaoTests
             await contexto.SaveChangesAsync();
         }
         banco.Atual.Sessao = BancoTeste.Sessao(505, FluxoAtividade.Historiador);
-        var original = await banco.ControllerAtividades.BuscarPorIdAsync(8);
-        await banco.ControllerAtividades.EdicaoAsync(8, new()
+        var original = await banco.ServicoAtividades.BuscarPorIdAsync(8);
+        await banco.ServicoAtividades.EdicaoAsync(8, new()
         {
             Nome = "Editada por outro historiador", ProjetoId = 7,
             DescricaoHtml = "<p>Requisitos revisados</p>", Versao = Versao(original),
         });
-        var atualizada = await banco.ControllerAtividades.BuscarPorIdAsync(8);
+        var atualizada = await banco.ServicoAtividades.BuscarPorIdAsync(8);
         Assert.Equal("Editada por outro historiador", atualizada.Nome);
         Assert.Contains("Requisitos revisados", atualizada.DescricaoHtml);
         Assert.Equal(status, atualizada.Status);
@@ -179,8 +223,8 @@ public sealed class DescricaoEEdicaoTests
             await contexto.SaveChangesAsync();
         }
         banco.Atual.Sessao = BancoTeste.Sessao(usuarioId, tipo);
-        var original = await banco.ControllerAtividades.BuscarPorIdAsync(8);
-        await banco.ControllerAtividades.EdicaoAsync(8, new() { Nome = "Editada pelo especialista", ProjetoId = 7, Versao = Versao(original) });
+        var original = await banco.ServicoAtividades.BuscarPorIdAsync(8);
+        await banco.ServicoAtividades.EdicaoAsync(8, new() { Nome = "Editada pelo especialista", ProjetoId = 7, Versao = Versao(original) });
         var atualizada = await banco.LerAsync();
         Assert.Equal("Editada pelo especialista", atualizada.Nome);
         Assert.Equal(status, atualizada.Status);
@@ -206,8 +250,8 @@ public sealed class DescricaoEEdicaoTests
             await contexto.SaveChangesAsync();
         }
         banco.Atual.Sessao = BancoTeste.Sessao(usuarioId, tipo);
-        var original = await banco.ControllerAtividades.BuscarPorIdAsync(8);
-        var erro = await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ControllerAtividades.EdicaoAsync(8,
+        var original = await banco.ServicoAtividades.BuscarPorIdAsync(8);
+        var erro = await Assert.ThrowsAsync<ExcecaoNegocio>(() => banco.ServicoAtividades.EdicaoAsync(8,
             new() { Nome = "Não deve gravar", ProjetoId = 7, DescricaoHtml = "<p>Não deve substituir</p>", Versao = Versao(original) }));
         Assert.Equal(ErroNegocio.Validacao, erro.Erro);
         var atualizada = await banco.LerAsync();

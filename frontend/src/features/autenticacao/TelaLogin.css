@@ -41,11 +41,7 @@
 .login-centro { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; padding: 34px 24px; }
 .cartao-login { position: relative; width: min(100%, 446px); border: 1px solid #7c9dd52c; border-radius: 25px; background: #111f36; box-shadow: 0 30px 100px #020b1d65, 0 0 65px #3461b90a, inset 0 1px #c0d6ff04; }
 .cartao-detalhe { position: absolute; top: -1px; left: 24%; right: 24%; height: 1px; background: linear-gradient(90deg, transparent, #8eaefba3, transparent); }
-.paineis-janela { overflow: hidden; border-radius: inherit; }
-.paineis-trilho { display: flex; width: 200%; transition: transform .58s cubic-bezier(.65, 0, .2, 1); }
-.cartao-login--recuperacao .paineis-trilho { transform: translateX(-50%); }
-.painel-acesso { display: flex; flex: 0 0 50%; flex-direction: column; min-width: 0; padding: 37px 37px 27px; }
-.painel-acesso[aria-hidden='true'] { pointer-events: none; }
+.painel-acesso { display: flex; flex-direction: column; padding: 37px 37px 27px; }
 .painel-emblema { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 25px; border: 1px solid #90adfc40; border-radius: 16px; color: #c1d3ff; background: linear-gradient(145deg, #375caa59, #345ea527); box-shadow: 0 8px 24px #060f2426, inset 0 1px #c1d9ff0d; }
 .painel-emblema svg { width: 32px; height: 32px; stroke-width: 1.6; }
 .painel-etiqueta { color: #8da4cf; font-size: 9px; font-weight: 650; letter-spacing: 2px; }
@@ -66,10 +62,7 @@
 .botao-olho { display: grid; flex-shrink: 0; place-items: center; width: 32px; height: 38px; margin-right: -6px; padding: 0; border: 0; border-radius: 6px; color: #8296b8; background: none; cursor: pointer; transition: color .2s; }
 .botao-olho svg { width: 17px; height: 17px; }
 .botao-olho:hover { color: #d1defb; }
-.linha-recuperacao { display: flex; justify-content: flex-end; margin: 12px 0 26px; }
-.botao-texto { padding: 4px 0; border: 0; border-radius: 3px; color: #93b1f4; background: none; font-size: 11px; cursor: pointer; transition: color .2s; }
-.botao-texto:hover { color: #c7d7ff; }
-.botao-entrar { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 50px; overflow: hidden; border: 1px solid #b8ccff33; border-radius: 10px; color: #fff; background: linear-gradient(110deg, #4e7be8, #5b6fdf 60%, #696de0); box-shadow: 0 5px 19px #315de32b, inset 0 1px #d5dfff1a; font-size: 13px; font-weight: 600; cursor: pointer; transition: transform .2s, box-shadow .2s, filter .2s; }
+.botao-entrar { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 50px; margin-top: 26px; overflow: hidden; border: 1px solid #b8ccff33; border-radius: 10px; color: #fff; background: linear-gradient(110deg, #4e7be8, #5b6fdf 60%, #696de0); box-shadow: 0 5px 19px #315de32b, inset 0 1px #d5dfff1a; font-size: 13px; font-weight: 600; cursor: pointer; transition: transform .2s, box-shadow .2s, filter .2s; }
 .botao-entrar::before { content: ''; position: absolute; inset: 0; width: 45%; transform: skewX(-20deg) translateX(-400%); background: linear-gradient(90deg, transparent, #ffffff1f, transparent); animation: brilho-botao 5.5s ease-in-out infinite; }
 .botao-entrar > span, .botao-entrar > svg { position: relative; }
 .botao-entrar svg { width: 18px; height: 18px; transition: transform .2s; }
@@ -83,14 +76,6 @@
 .painel-rodape p { flex-shrink: 0; margin: 0; color: #7c8faa; font-size: 10px; }
 .legenda-login { margin: 23px 0 0; color: #7a8aa6; font-size: 11px; letter-spacing: .1px; text-align: center; }
 .rodape-login { display: flex; justify-content: space-between; gap: 20px; padding: 22px 44px 27px; color: #637491; font-size: 9px; letter-spacing: 1.4px; }
-
-.painel-emblema--chave { color: #c8bbff; border-color: #aa98f13b; background: linear-gradient(145deg, #7760bd4a, #4d3f8426); }
-.painel-recuperacao .painel-descricao { max-width: 300px; }
-.formulario-recuperacao { margin-top: 33px; }
-.botao-voltar { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 48px; margin-top: 28px; border: 1px solid #8aa8d232; border-radius: 10px; color: #c0d1f4; background: #779cee08; font-size: 12px; cursor: pointer; transition: background .2s, border-color .2s; }
-.botao-voltar svg { width: 17px; height: 17px; }
-.botao-voltar:hover { border-color: #9eb8ef77; background: #779cee13; }
-.painel-recuperacao .painel-rodape { margin-top: auto; padding-top: 30px; }
 
 .notificacao-login { position: fixed; top: 25px; right: 25px; z-index: 10; display: flex; align-items: flex-start; gap: 13px; width: min(380px, calc(100vw - 32px)); overflow: hidden; padding: 19px 16px 20px; border: 1px solid #f68c9b42; border-radius: 14px; background: #22253a; box-shadow: 0 15px 50px #030a1e80; animation: entrar-notificacao .4s cubic-bezier(.2, .8, .2, 1); }
 .notificacao-icone { display: grid; flex-shrink: 0; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #ffa2ae; background: #ee6e8715; }
@@ -130,7 +115,7 @@
   .grupo-campo + .grupo-campo { margin-top: 16px; }
   .campo-login { min-height: 48px; }
   .campo-login input { height: 46px; }
-  .linha-recuperacao { margin-top: 10px; margin-bottom: 18px; }
+  .botao-entrar { margin-top: 18px; }
   .painel-rodape { margin-top: 22px; }
   .legenda-login { margin-top: 18px; }
   .rodape-login { padding-top: 18px; padding-bottom: 18px; }

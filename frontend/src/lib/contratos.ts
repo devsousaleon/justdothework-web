@@ -16,6 +16,7 @@ export interface Atividade extends AtividadeResumo {
 export interface UsuarioSelecao { id: number; nome: string }
 export interface VersaoAtividade { statusAtual: number; etapaAtual: number; usuarioResponsavelAtualId: number | null; revisao?: string }
 export interface DadosAtividade { nome: string; projetoId: number; descricao?: string | null; descricaoHtml?: string }
+export interface AlterarDadosAtividade extends DadosAtividade { versao: VersaoAtividade; preservarDescricao?: boolean }
 export interface Execucao { id: number; atividadeId: number; atividade: string; dataInicio: string; dataFim: string | null; usuarioId: number | null; usuario: string; etapa: number | null }
 export interface FiltroExecucoes { projetoId: string; dataInicio: string; dataFim: string; etapa: string; usuarioId: string; pagina: number }
 export interface ProjetoPainel { id: number | null; nome: string; situacoes: { status: number; quantidade: number }[] }

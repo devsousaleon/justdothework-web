@@ -1,5 +1,5 @@
-using JustDoTheWork.Entity;
-using JustDoTheWork.Infrastructure;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -11,11 +11,6 @@ public sealed class TratamentoExcecoes(IProblemDetailsService problemas, ILogger
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
-        if (exception is OperationCanceledException && context.RequestAborted.IsCancellationRequested)
-        {
-            context.Response.StatusCode = 499;
-            return true;
-        }
         var (status, mensagem) = exception switch
         {
             ExcecaoNegocio negocio => (negocio.Erro switch

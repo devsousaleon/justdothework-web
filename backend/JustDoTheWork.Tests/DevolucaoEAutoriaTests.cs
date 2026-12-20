@@ -1,6 +1,6 @@
-using JustDoTheWork.DTO;
-using JustDoTheWork.Entity;
-using JustDoTheWork.Entity.DatabaseClasses;
+using JustDoTheWork.Application.DTOs;
+using JustDoTheWork.Domain;
+using JustDoTheWork.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -16,7 +16,7 @@ public sealed class DevolucaoEAutoriaTests
         await Avancar(banco, 202);
         banco.Atual.Sessao = BancoTeste.Sessao(202, FluxoAtividade.Desenvolvedor);
         await Iniciar(banco);
-        await banco.ControllerExecucoes.PausarAsync(8, BancoTeste.Versao(await banco.LerAsync()));
+        await banco.ServicoExecucoes.PausarAsync(8, BancoTeste.Versao(await banco.LerAsync()));
         await Iniciar(banco);
         await Avancar(banco, 303);
         banco.Atual.Sessao = BancoTeste.Sessao(303, FluxoAtividade.QATester);
@@ -28,7 +28,7 @@ public sealed class DevolucaoEAutoriaTests
             (await contexto.Atividades.SingleAsync()).UltimoDesenvolvedorId = 707;
             await contexto.SaveChangesAsync();
         }
-        await banco.ControllerAtividades.DevolverDesenvolvedorAsync(8, new()
+        await banco.ServicoAtividades.DevolverDesenvolvedorAsync(8, new()
         { Nome = "Correções solicitadas", ProjetoId = 7, DescricaoHtml = "<p>Corrigir o teste descrito.</p>", Versao = BancoTeste.Versao(await banco.LerAsync()) });
         var devolvida = await banco.LerAsync();
         Assert.Equal(EtapaAtividade.Desenvolvedor, devolvida.Etapa);
@@ -86,15 +86,15 @@ public sealed class DevolucaoEAutoriaTests
         await using var banco = await BancoTeste.CriarAsync();
         await Assert.ThrowsAsync<ExcecaoNegocio>(() => Devolver(banco));
         await Iniciar(banco);
-        await banco.ControllerAtividades.CancelarAtividadeAsync(8, BancoTeste.Versao(await banco.LerAsync()));
+        await banco.ServicoAtividades.CancelarAtividadeAsync(8, BancoTeste.Versao(await banco.LerAsync()));
         await Assert.ThrowsAsync<ExcecaoNegocio>(() => Iniciar(banco));
         await using var final = banco.CreateDbContext();
         Assert.All(await final.Execucoes.ToListAsync(), periodo => Assert.NotNull(periodo.DataFim));
     }
 
-    private static async Task Iniciar(BancoTeste banco) => await banco.ControllerExecucoes.IniciarAsync(8, BancoTeste.Versao(await banco.LerAsync()));
-    private static async Task Avancar(BancoTeste banco, int? destino) => await banco.ControllerAtividades.AvancarAtividadeAsync(8,
+    private static async Task Iniciar(BancoTeste banco) => await banco.ServicoExecucoes.IniciarAsync(8, BancoTeste.Versao(await banco.LerAsync()));
+    private static async Task Avancar(BancoTeste banco, int? destino) => await banco.ServicoAtividades.AvancarAtividadeAsync(8,
         new() { Nome = "Atividade de teste", ProjetoId = 7, DescricaoHtml = "<p>Requisitos preenchidos.</p>", UsuarioDestinoId = destino, Versao = BancoTeste.Versao(await banco.LerAsync()) });
-    private static async Task Devolver(BancoTeste banco) => await banco.ControllerAtividades.DevolverDesenvolvedorAsync(8,
+    private static async Task Devolver(BancoTeste banco) => await banco.ServicoAtividades.DevolverDesenvolvedorAsync(8,
         new() { Nome = "Atividade de teste", ProjetoId = 7, Versao = BancoTeste.Versao(await banco.LerAsync()) });
 }
